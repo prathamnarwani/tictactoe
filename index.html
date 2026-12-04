@@ -1,1113 +1,738 @@
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Tic-Tac-Toe</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Tic-Tac-Toe Pro</title>
+<meta name="description" content="Tic-Tac-Toe with online multiplayer, Minimax AI, sound, stats and offline support." />
+<meta name="theme-color" content="#0f172a" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="TicTacToe Pro" />
+<link id="app-icon" rel="icon" type="image/svg+xml" />
+<link id="apple-icon" rel="apple-touch-icon" />
+<link rel="manifest" id="manifest-placeholder" />
 
-  <!-- PWA Meta Tags -->
-  <meta name="description" content="Professional Tic-Tac-Toe web application featuring real-time online multiplayer, unbeatable Minimax AI, audio effects, stats tracking, and offline support." />
-  <meta name="theme-color" content="#0f172a" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="TicTacToe Pro" />
-
-  <!-- App Icon Data URI -->
-  <link id="app-icon" rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' width='512' height='512'><rect width='512' height='512' rx='128' fill='%230f172a'/><rect x='32' y='32' width='448' height='448' rx='96' fill='%231e293b' stroke='%23334155' stroke-width='8'/><path d='M180 80V432 M332 80V432 M80 180H432 M80 332H432' stroke='%23475569' stroke-width='24' stroke-linecap='round'/><path d='M100 100 L160 160 M160 100 L100 160' stroke='%233b82f6' stroke-width='24' stroke-linecap='round'/><circle cx='380' cy='130' r='32' stroke='%23ec4899' stroke-width='20' fill='none'/><path d='M350 350 L410 410 M410 350 L350 410' stroke='%233b82f6' stroke-width='24' stroke-linecap='round'/><circle cx='130' cy='380' r='32' stroke='%23ec4899' stroke-width='20' fill='none'/></svg>" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' width='512' height='512'><rect width='512' height='512' rx='128' fill='%230f172a'/><rect x='32' y='32' width='448' height='448' rx='96' fill='%231e293b' stroke='%23334155' stroke-width='8'/><path d='M180 80V432 M332 80V432 M80 180H432 M80 332H432' stroke='%23475569' stroke-width='24' stroke-linecap='round'/><path d='M100 100 L160 160 M160 100 L100 160' stroke='%233b82f6' stroke-width='24' stroke-linecap='round'/><circle cx='380' cy='130' r='32' stroke='%23ec4899' stroke-width='20' fill='none'/><path d='M350 350 L410 410 M410 350 L350 410' stroke='%233b82f6' stroke-width='24' stroke-linecap='round'/><circle cx='130' cy='380' r='32' stroke='%23ec4899' stroke-width='20' fill='none'/></svg>" />
-
-  <!-- Manifest Target -->
-  <link rel="manifest" id="manifest-placeholder" />
-
-  <!-- External Libraries -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
-
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            playerX: '#3b82f6',
-            playerO: '#ec4899',
-          },
-          animation: {
-            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-            'scale-in': 'scaleIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
-          },
-          keyframes: {
-            scaleIn: {
-              '0%': { transform: 'scale(0)', opacity: '0' },
-              '100%': { transform: 'scale(1)', opacity: '1' }
-            }
-          }
-        }
-      }
-    }
-  </script>
-
-  <style>
-    .glass-card {
-      background: rgba(255, 255, 255, 0.75);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.4);
-    }
-    .dark .glass-card {
-      background: rgba(15, 23, 42, 0.82);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .cell-glow-x {
-      box-shadow: 0 0 25px rgba(59, 130, 246, 0.4);
-    }
-    .cell-glow-o {
-      box-shadow: 0 0 25px rgba(236, 72, 153, 0.4);
-    }
-
-    .win-line {
-      stroke-dasharray: 1000;
-      stroke-dashoffset: 1000;
-      animation: strokeDash 0.5s ease-out forwards;
-    }
-
-    @keyframes strokeDash {
-      to {
-        stroke-dashoffset: 0;
-      }
-    }
-
-    * {
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
-  </style>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: { extend: {
+    colors: { playerX: '#3b82f6', playerO: '#ec4899' },
+    animation: { 'scale-in': 'scaleIn 0.25s cubic-bezier(0.175,0.885,0.32,1.275) forwards' },
+    keyframes: { scaleIn: { '0%': { transform: 'scale(0)', opacity: '0' }, '100%': { transform: 'scale(1)', opacity: '1' } } }
+  } }
+};
+</script>
+<style>
+.glass-card{background:rgba(255,255,255,.75);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.4)}
+.dark .glass-card{background:rgba(15,23,42,.82);border:1px solid rgba(255,255,255,.08)}
+.cell-glow-x{box-shadow:0 0 25px rgba(59,130,246,.4)}
+.cell-glow-o{box-shadow:0 0 25px rgba(236,72,153,.4)}
+.win-line{stroke-dasharray:1000;stroke-dashoffset:1000;animation:strokeDash .5s ease-out forwards}
+@keyframes strokeDash{to{stroke-dashoffset:0}}
+*{-webkit-tap-highlight-color:transparent;user-select:none}
+input{user-select:text}
+</style>
 </head>
 <body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-300 font-sans antialiased overflow-x-hidden">
 
-  <!-- Background Gradients -->
-  <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
-    <div class="absolute -top-40 -left-40 w-96 h-96 bg-blue-500/20 rounded-full blur-3xl dark:bg-blue-600/15"></div>
-    <div class="absolute -bottom-40 -right-40 w-96 h-96 bg-pink-500/20 rounded-full blur-3xl dark:bg-pink-600/15"></div>
-  </div>
+<div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+  <div class="absolute -top-40 -left-40 w-96 h-96 bg-blue-500/20 rounded-full blur-3xl dark:bg-blue-600/15"></div>
+  <div class="absolute -bottom-40 -right-40 w-96 h-96 bg-pink-500/20 rounded-full blur-3xl dark:bg-pink-600/15"></div>
+</div>
 
-  <div class="relative z-10 flex-1 flex flex-col max-w-2xl mx-auto w-full px-4 py-4 sm:py-6 justify-between min-h-screen">
+<div class="relative z-10 flex-1 flex flex-col max-w-2xl mx-auto w-full px-4 py-4 sm:py-6 justify-between min-h-screen">
 
-    <header class="glass-card rounded-2xl p-3 sm:p-4 mb-4 flex items-center justify-between shadow-lg">
-      <div class="flex items-center gap-3">
-        <div class="relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center shadow-md overflow-hidden group">
-          <svg viewBox="0 0 512 512" class="w-8 h-8 transition-transform duration-300 group-hover:scale-110">
-            <path d="M180 80V432 M332 80V432 M80 180H432 M80 332H432" stroke="#475569" stroke-width="28" stroke-linecap="round"/>
-            <path d="M110 110 L160 160 M160 110 L110 160" stroke="#3b82f6" stroke-width="28" stroke-linecap="round"/>
-            <circle cx="370" cy="135" r="28" stroke="#ec4899" stroke-width="24" fill="none"/>
-            <path d="M350 350 L400 400 M400 350 L350 400" stroke="#3b82f6" stroke-width="28" stroke-linecap="round"/>
-          </svg>
-        </div>
-        <div>
-          <h1 class="text-lg sm:text-xl font-black tracking-tight bg-gradient-to-r from-blue-500 via-indigo-500 to-pink-500 bg-clip-text text-transparent">
-            TIC-TAC-TOE <span class="text-xs px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-500 font-semibold border border-blue-500/20">PRO</span>
-          </h1>
-          <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">GitHub Pages &amp; Offline PWA</p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-1.5 sm:gap-2">
-        <button id="sound-btn" title="Toggle Audio" class="p-2 sm:p-2.5 rounded-xl bg-slate-200/60 dark:bg-slate-800/60 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition active:scale-95">
-          <i data-lucide="volume-2" class="w-4 h-4 sm:w-5 sm:h-5"></i>
-        </button>
-
-        <button id="theme-btn" title="Toggle Theme" class="p-2 sm:p-2.5 rounded-xl bg-slate-200/60 dark:bg-slate-800/60 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition active:scale-95">
-          <i data-lucide="moon" class="w-4 h-4 sm:w-5 sm:h-5"></i>
-        </button>
-
-        <button id="reset-stats-btn" title="Reset Stats" class="p-2 sm:p-2.5 rounded-xl bg-slate-200/60 dark:bg-slate-800/60 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition active:scale-95">
-          <i data-lucide="rotate-ccw" class="w-4 h-4 sm:w-5 sm:h-5"></i>
-        </button>
-      </div>
-    </header>
-
-    <div class="glass-card rounded-2xl p-3 mb-4 shadow-md flex flex-col gap-2 text-xs font-semibold">
-      <div class="flex items-center justify-between">
-        <span class="text-slate-500 dark:text-slate-400 font-medium px-1">Select Game Mode</span>
-        <span id="network-status" class="text-[11px] font-bold text-emerald-500 flex items-center gap-1">
-          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Network Active
-        </span>
-      </div>
-
-      <div class="grid grid-cols-3 bg-slate-200/70 dark:bg-slate-900/60 p-1 rounded-xl">
-        <button id="mode-ai" class="py-1.5 rounded-lg text-center transition font-bold bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm">
-          vs AI
-        </button>
-        <button id="mode-pvp" class="py-1.5 rounded-lg text-center transition font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-          2 Player
-        </button>
-        <button id="mode-online" class="py-1.5 rounded-lg text-center transition font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center gap-1">
-          <i data-lucide="globe" class="w-3.5 h-3.5"></i>
-          <span>Online</span>
-        </button>
-      </div>
-
-      <div id="difficulty-wrapper" class="flex flex-col gap-1 mt-1">
-        <label class="text-slate-500 dark:text-slate-400 font-medium px-1">AI Difficulty</label>
-        <select id="difficulty-select" class="w-full bg-slate-200/70 dark:bg-slate-900/60 border-0 rounded-xl px-2.5 py-1.5 font-bold text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-blue-500 cursor-pointer outline-none">
-          <option value="easy">Easy (Casual)</option>
-          <option value="medium">Medium (Smart)</option>
-          <option value="unbeatable" selected>Unbeatable (Minimax)</option>
-        </select>
-      </div>
-
-      <div id="online-wrapper" class="hidden flex flex-col gap-2 mt-1">
-        <div id="online-initial-controls" class="grid grid-cols-2 gap-2">
-          <button id="create-room-btn" class="py-2 px-3 rounded-xl bg-blue-600 text-white font-bold hover:bg-blue-700 transition flex items-center justify-center gap-1.5">
-            <i data-lucide="plus-circle" class="w-4 h-4"></i>
-            <span>Create Room</span>
-          </button>
-          <div class="flex gap-1">
-            <input id="room-code-input" type="text" placeholder="Room Code" maxlength="6" class="w-full bg-slate-200/70 dark:bg-slate-900/60 rounded-xl px-2.5 py-2 uppercase font-mono font-bold text-center border-0 text-slate-800 dark:text-slate-200 outline-none focus:ring-2 focus:ring-pink-500" />
-            <button id="join-room-btn" class="py-2 px-3 rounded-xl bg-pink-600 text-white font-bold hover:bg-pink-700 transition">
-              Join
-            </button>
-          </div>
-        </div>
-
-        <div id="online-active-controls" class="hidden flex items-center justify-between bg-slate-200/70 dark:bg-slate-900/60 p-2.5 rounded-xl">
-          <div class="flex items-center gap-2">
-            <span class="text-slate-400">Room:</span>
-            <span id="display-room-code" class="font-mono font-black text-sm tracking-widest text-blue-500">------</span>
-            <button id="copy-room-btn" title="Copy Invite Link" class="p-1 rounded bg-slate-300 dark:bg-slate-800 hover:bg-slate-400 text-slate-700 dark:text-slate-300 transition flex items-center gap-1 text-[11px] px-2 font-bold">
-              <i data-lucide="link" class="w-3.5 h-3.5"></i>
-              <span>Copy Link</span>
-            </button>
-          </div>
-          <button id="leave-room-btn" class="px-2.5 py-1 rounded-lg bg-red-500/10 text-red-500 hover:bg-red-500/20 font-bold text-xs transition">
-            Leave Room
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-3 gap-2.5 mb-4">
-      <div id="score-card-x" class="glass-card rounded-2xl p-3 flex flex-col items-center justify-center border-b-4 border-b-blue-500 shadow-md transition-transform duration-200">
-        <div class="flex items-center gap-1 text-blue-500 font-bold text-xs uppercase tracking-wider mb-0.5">
-          <i data-lucide="x" class="w-4 h-4 stroke-[3]"></i>
-          <span id="label-player-x">Player X</span>
-        </div>
-        <span id="score-x" class="text-2xl sm:text-3xl font-black text-slate-800 dark:text-white">0</span>
-      </div>
-
-      <div class="glass-card rounded-2xl p-3 flex flex-col items-center justify-center border-b-4 border-b-slate-400 dark:border-b-slate-600 shadow-md">
-        <div class="flex items-center gap-1 text-slate-500 dark:text-slate-400 font-bold text-xs uppercase tracking-wider mb-0.5">
-          <i data-lucide="minus" class="w-4 h-4 stroke-[3]"></i>
-          <span>Ties</span>
-        </div>
-        <span id="score-ties" class="text-2xl sm:text-3xl font-black text-slate-800 dark:text-white">0</span>
-      </div>
-
-      <div id="score-card-o" class="glass-card rounded-2xl p-3 flex flex-col items-center justify-center border-b-4 border-b-pink-500 shadow-md transition-transform duration-200">
-        <div class="flex items-center gap-1 text-pink-500 font-bold text-xs uppercase tracking-wider mb-0.5">
-          <i data-lucide="circle" class="w-3.5 h-3.5 stroke-[3]"></i>
-          <span id="label-player-o">AI (O)</span>
-        </div>
-        <span id="score-o" class="text-2xl sm:text-3xl font-black text-slate-800 dark:text-white">0</span>
-      </div>
-    </div>
-
-    <div class="text-center mb-4 min-h-[32px] flex items-center justify-center">
-      <div id="status-badge" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-sm transition-all duration-300 bg-slate-200/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300">
-        <span id="status-indicator" class="w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse"></span>
-        <span id="status-text">Player X's Turn</span>
-      </div>
-    </div>
-
-    <div class="relative w-full max-w-[360px] sm:max-w-[420px] aspect-square mx-auto mb-4">
-      <div class="glass-card w-full h-full rounded-3xl p-3 sm:p-4 shadow-2xl relative grid grid-cols-3 gap-2.5 sm:gap-3 bg-slate-200/40 dark:bg-slate-900/40">
-
-        <svg id="winning-line-svg" class="absolute inset-0 w-full h-full pointer-events-none z-20" viewBox="0 0 300 300">
-          <line id="winning-line" x1="0" y1="0" x2="0" y2="0" stroke="currentColor" stroke-width="12" stroke-linecap="round" class="hidden" />
+  <header class="glass-card rounded-2xl p-3 sm:p-4 mb-4 flex items-center justify-between shadow-lg">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center shadow-md">
+        <svg viewBox="0 0 512 512" class="w-8 h-8">
+          <path d="M180 80V432M332 80V432M80 180H432M80 332H432" stroke="#475569" stroke-width="28" stroke-linecap="round"/>
+          <path d="M110 110L160 160M160 110L110 160" stroke="#3b82f6" stroke-width="28" stroke-linecap="round"/>
+          <circle cx="370" cy="135" r="28" stroke="#ec4899" stroke-width="24" fill="none"/>
+          <path d="M350 350L400 400M400 350L350 400" stroke="#3b82f6" stroke-width="28" stroke-linecap="round"/>
         </svg>
-
-        <button data-cell="0" class="game-cell rounded-2xl bg-white/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-700/80 transition-all duration-200 flex items-center justify-center shadow-sm hover:shadow-md active:scale-95 text-slate-800 dark:text-white"></button>
-        <button data-cell="1" class="game-cell rounded-2xl bg-white/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-700/80 transition-all duration-200 flex items-center justify-center shadow-sm hover:shadow-md active:scale-95 text-slate-800 dark:text-white"></button>
-        <button data-cell="2" class="game-cell rounded-2xl bg-white/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-700/80 transition-all duration-200 flex items-center justify-center shadow-sm hover:shadow-md active:scale-95 text-slate-800 dark:text-white"></button>
-        <button data-cell="3" class="game-cell rounded-2xl bg-white/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-700/80 transition-all duration-200 flex items-center justify-center shadow-sm hover:shadow-md active:scale-95 text-slate-800 dark:text-white"></button>
-        <button data-cell="4" class="game-cell rounded-2xl bg-white/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-700/80 transition-all duration-200 flex items-center justify-center shadow-sm hover:shadow-md active:scale-95 text-slate-800 dark:text-white"></button>
-        <button data-cell="5" class="game-cell rounded-2xl bg-white/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-700/80 transition-all duration-200 flex items-center justify-center shadow-sm hover:shadow-md active:scale-95 text-slate-800 dark:text-white"></button>
-        <button data-cell="6" class="game-cell rounded-2xl bg-white/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-700/80 transition-all duration-200 flex items-center justify-center shadow-sm hover:shadow-md active:scale-95 text-slate-800 dark:text-white"></button>
-        <button data-cell="7" class="game-cell rounded-2xl bg-white/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-700/80 transition-all duration-200 flex items-center justify-center shadow-sm hover:shadow-md active:scale-95 text-slate-800 dark:text-white"></button>
-        <button data-cell="8" class="game-cell rounded-2xl bg-white/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-700/80 transition-all duration-200 flex items-center justify-center shadow-sm hover:shadow-md active:scale-95 text-slate-800 dark:text-white"></button>
+      </div>
+      <div>
+        <h1 class="text-lg sm:text-xl font-black tracking-tight bg-gradient-to-r from-blue-500 via-indigo-500 to-pink-500 bg-clip-text text-transparent">
+          TIC-TAC-TOE <span class="text-xs px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-500 font-semibold border border-blue-500/20">PRO</span>
+        </h1>
+        <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Online &middot; AI &middot; Offline PWA</p>
       </div>
     </div>
-
-    <div class="flex items-center gap-3 justify-center mb-2">
-      <button id="undo-btn" class="flex-1 max-w-[140px] py-3 px-4 rounded-xl glass-card text-xs sm:text-sm font-bold flex items-center justify-center gap-2 hover:bg-slate-200/80 dark:hover:bg-slate-800/80 transition active:scale-95 disabled:opacity-40 disabled:pointer-events-none">
-        <i data-lucide="undo-2" class="w-4 h-4"></i>
-        <span>Undo</span>
-      </button>
-
-      <button id="restart-btn" class="flex-1 max-w-[200px] py-3 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-lg hover:shadow-blue-500/25 hover:opacity-95 transition active:scale-95">
-        <i data-lucide="play" class="w-4 h-4 fill-current"></i>
-        <span>New Match</span>
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <button id="sound-btn" title="Toggle Audio" class="hdr-btn p-2 sm:p-2.5 rounded-xl bg-slate-200/60 dark:bg-slate-800/60 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition active:scale-95"></button>
+      <button id="theme-btn" title="Toggle Theme" class="hdr-btn p-2 sm:p-2.5 rounded-xl bg-slate-200/60 dark:bg-slate-800/60 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition active:scale-95"></button>
+      <button id="reset-stats-btn" title="Reset Stats" class="hdr-btn p-2 sm:p-2.5 rounded-xl bg-slate-200/60 dark:bg-slate-800/60 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition active:scale-95">
+        <i data-lucide="rotate-ccw" class="w-4 h-4 sm:w-5 sm:h-5"></i>
       </button>
     </div>
+  </header>
 
-    <div id="toast-message" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs px-4 py-2 rounded-xl shadow-xl transition-all duration-300 opacity-0 pointer-events-none z-50 flex items-center gap-2 border border-slate-700">
-      <i data-lucide="info" class="w-4 h-4 text-blue-400"></i>
-      <span id="toast-text">Notification</span>
+  <div class="glass-card rounded-2xl p-3 mb-4 shadow-md flex flex-col gap-2 text-xs font-semibold">
+    <div class="flex items-center justify-between">
+      <span class="text-slate-500 dark:text-slate-400 font-medium px-1">Select Game Mode</span>
+      <span id="network-status" class="text-[11px] font-bold text-slate-400 flex items-center gap-1">
+        <span class="w-2 h-2 rounded-full bg-slate-400"></span> Offline
+      </span>
+    </div>
+    <div class="grid grid-cols-3 bg-slate-200/70 dark:bg-slate-900/60 p-1 rounded-xl">
+      <button id="mode-ai">vs AI</button>
+      <button id="mode-pvp">2 Player</button>
+      <button id="mode-online">Online</button>
     </div>
 
-    <footer class="text-center py-2 text-[11px] text-slate-400 dark:text-slate-500 font-medium flex items-center justify-center gap-1.5">
-      <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-      <span>GitHub Pages &amp; Offline PWA Ready</span>
-    </footer>
+    <div id="difficulty-wrapper" class="flex flex-col gap-1 mt-1">
+      <label class="text-slate-500 dark:text-slate-400 font-medium px-1">AI Difficulty</label>
+      <select id="difficulty-select" class="w-full bg-slate-200/70 dark:bg-slate-900/60 border-0 rounded-xl px-2.5 py-1.5 font-bold text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-blue-500 cursor-pointer outline-none">
+        <option value="easy">Easy (Casual)</option>
+        <option value="medium">Medium (Smart)</option>
+        <option value="unbeatable" selected>Unbeatable (Minimax)</option>
+      </select>
+    </div>
+
+    <div id="online-wrapper" class="hidden flex-col gap-2 mt-1">
+      <div id="online-initial-controls" class="grid grid-cols-2 gap-2">
+        <button id="create-room-btn" class="py-2 px-3 rounded-xl bg-blue-600 text-white font-bold hover:bg-blue-700 transition flex items-center justify-center gap-1.5">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i><span>Create Room</span>
+        </button>
+        <div class="flex gap-1">
+          <input id="room-code-input" type="text" placeholder="Room Code" maxlength="6" class="w-full min-w-0 bg-slate-200/70 dark:bg-slate-900/60 rounded-xl px-2.5 py-2 uppercase font-mono font-bold text-center border-0 text-slate-800 dark:text-slate-200 outline-none focus:ring-2 focus:ring-pink-500" />
+          <button id="join-room-btn" class="py-2 px-3 rounded-xl bg-pink-600 text-white font-bold hover:bg-pink-700 transition">Join</button>
+        </div>
+      </div>
+      <div id="online-active-controls" class="hidden items-center justify-between bg-slate-200/70 dark:bg-slate-900/60 p-2.5 rounded-xl">
+        <div class="flex items-center gap-2">
+          <span class="text-slate-400">Room:</span>
+          <span id="display-room-code" class="font-mono font-black text-sm tracking-widest text-blue-500">------</span>
+          <button id="copy-room-btn" title="Copy Invite Link" class="rounded bg-slate-300 dark:bg-slate-800 hover:bg-slate-400 text-slate-700 dark:text-slate-300 transition flex items-center gap-1 text-[11px] px-2 py-1 font-bold">
+            <i data-lucide="link" class="w-3.5 h-3.5"></i><span>Copy Link</span>
+          </button>
+        </div>
+        <button id="leave-room-btn" class="px-2.5 py-1 rounded-lg bg-red-500/10 text-red-500 hover:bg-red-500/20 font-bold text-xs transition">Leave Room</button>
+      </div>
+    </div>
   </div>
 
-  <script>
-    function setupPWA() {
-      try {
-        const manifestData = {
-          name: "Tic-Tac-Toe Pro",
-          short_name: "TicTacToe",
-          description: "Professional Tic-Tac-Toe Game with Real-Time Online Multiplayer",
-          start_url: "./",
-          display: "standalone",
-          background_color: "#0f172a",
-          theme_color: "#0f172a",
-          icons: [{
-            src: document.getElementById('app-icon').href,
-            sizes: "512x512",
-            type: "image/svg+xml",
-            purpose: "any maskable"
-          }]
-        };
-        const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: 'application/json' });
-        document.getElementById('manifest-placeholder').setAttribute('href', URL.createObjectURL(manifestBlob));
-      } catch (e) {}
+  <div class="grid grid-cols-3 gap-2.5 mb-4">
+    <div id="score-card-x" class="glass-card rounded-2xl p-3 flex flex-col items-center justify-center border-b-4 border-b-blue-500 shadow-md transition-transform duration-200">
+      <div class="flex items-center gap-1 text-blue-500 font-bold text-xs uppercase tracking-wider mb-0.5">
+        <i data-lucide="x" class="w-4 h-4 stroke-[3]"></i><span id="label-player-x">Player X</span>
+      </div>
+      <span id="score-x" class="text-2xl sm:text-3xl font-black">0</span>
+    </div>
+    <div class="glass-card rounded-2xl p-3 flex flex-col items-center justify-center border-b-4 border-b-slate-400 dark:border-b-slate-600 shadow-md">
+      <div class="flex items-center gap-1 text-slate-500 dark:text-slate-400 font-bold text-xs uppercase tracking-wider mb-0.5">
+        <i data-lucide="minus" class="w-4 h-4 stroke-[3]"></i><span>Ties</span>
+      </div>
+      <span id="score-ties" class="text-2xl sm:text-3xl font-black">0</span>
+    </div>
+    <div id="score-card-o" class="glass-card rounded-2xl p-3 flex flex-col items-center justify-center border-b-4 border-b-pink-500 shadow-md transition-transform duration-200">
+      <div class="flex items-center gap-1 text-pink-500 font-bold text-xs uppercase tracking-wider mb-0.5">
+        <i data-lucide="circle" class="w-3.5 h-3.5 stroke-[3]"></i><span id="label-player-o">AI (O)</span>
+      </div>
+      <span id="score-o" class="text-2xl sm:text-3xl font-black">0</span>
+    </div>
+  </div>
+
+  <div class="text-center mb-4 min-h-[32px] flex items-center justify-center">
+    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-sm bg-slate-200/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300">
+      <span id="status-indicator" class="w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse"></span>
+      <span id="status-text">Player X's Turn</span>
+    </div>
+  </div>
+
+  <div class="relative w-full max-w-[360px] sm:max-w-[420px] aspect-square mx-auto mb-4">
+    <div id="board" class="glass-card w-full h-full rounded-3xl p-3 sm:p-4 shadow-2xl relative grid grid-cols-3 gap-2.5 sm:gap-3 bg-slate-200/40 dark:bg-slate-900/40">
+      <svg id="winning-line-svg" class="absolute inset-0 w-full h-full pointer-events-none z-20" viewBox="0 0 300 300">
+        <line id="winning-line" x1="0" y1="0" x2="0" y2="0" stroke-width="12" stroke-linecap="round" class="hidden" />
+      </svg>
+    </div>
+  </div>
+
+  <div class="flex items-center gap-3 justify-center mb-2">
+    <button id="undo-btn" class="flex-1 max-w-[140px] py-3 px-4 rounded-xl glass-card text-xs sm:text-sm font-bold flex items-center justify-center gap-2 hover:bg-slate-200/80 dark:hover:bg-slate-800/80 transition active:scale-95 disabled:opacity-40 disabled:pointer-events-none">
+      <i data-lucide="undo-2" class="w-4 h-4"></i><span>Undo</span>
+    </button>
+    <button id="restart-btn" class="flex-1 max-w-[200px] py-3 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-lg hover:opacity-95 transition active:scale-95">
+      <i data-lucide="play" class="w-4 h-4 fill-current"></i><span>New Match</span>
+    </button>
+  </div>
+
+  <div id="toast-message" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs px-4 py-2 rounded-xl shadow-xl transition-all duration-300 opacity-0 pointer-events-none z-50 flex items-center gap-2 border border-slate-700">
+    <i data-lucide="info" class="w-4 h-4 text-blue-400"></i><span id="toast-text"></span>
+  </div>
+
+  <footer class="text-center py-2 text-[11px] text-slate-400 dark:text-slate-500 font-medium">Offline PWA ready</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+/* ---------- PWA / icon ---------- */
+const ICON = "data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='128' fill='#0f172a'/><path d='M180 80V432M332 80V432M80 180H432M80 332H432' stroke='#475569' stroke-width='24' stroke-linecap='round'/><path d='M100 100L160 160M160 100L100 160' stroke='#3b82f6' stroke-width='24' stroke-linecap='round'/><circle cx='380' cy='130' r='32' stroke='#ec4899' stroke-width='20' fill='none'/><path d='M350 350L410 410M410 350L350 410' stroke='#3b82f6' stroke-width='24' stroke-linecap='round'/><circle cx='130' cy='380' r='32' stroke='#ec4899' stroke-width='20' fill='none'/></svg>");
+$('app-icon').href = ICON;
+$('apple-icon').href = ICON;
+try {
+  const manifest = { name: 'Tic-Tac-Toe Pro', short_name: 'TicTacToe', start_url: './', display: 'standalone',
+    background_color: '#0f172a', theme_color: '#0f172a',
+    icons: [{ src: ICON, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }] };
+  $('manifest-placeholder').href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/json' }));
+} catch (e) {}
+
+/* ---------- Audio ---------- */
+class AudioFX {
+  constructor() { this.ctx = null; this.enabled = true; }
+  init() {
+    if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+  }
+  tone(freq, type, dur, vol = 0.1) {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+    try {
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain(), t = this.ctx.currentTime;
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(this.ctx.destination); o.start(); o.stop(t + dur);
+    } catch (e) {}
+  }
+  playX() { this.tone(520, 'sine', 0.15, 0.15); }
+  playO() { this.tone(330, 'triangle', 0.2, 0.2); }
+  playWin() { [440, 554.37, 659.25, 880].forEach((f, i) => setTimeout(() => this.tone(f, 'sine', 0.25, 0.15), i * 90)); }
+  playTie() { [300, 260, 220].forEach((f, i) => setTimeout(() => this.tone(f, 'sawtooth', 0.2, 0.08), i * 80)); }
+}
+const sound = new AudioFX();
+
+/* ---------- State ---------- */
+const WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const LINES = [
+  [20,50,280,50],[20,150,280,150],[20,250,280,250],
+  [50,20,50,280],[150,20,150,280],[250,20,250,280],
+  [30,30,270,270],[270,30,30,270]
+];
+let board = Array(9).fill(null), currentPlayer = 'X', isGameActive = true;
+let gameMode = 'ai', difficulty = 'unbeatable', history = [], aiTimeoutId = null;
+let stats = { x: 0, o: 0, ties: 0 };
+
+const TAB = 'py-1.5 rounded-lg text-center transition font-bold flex items-center justify-center gap-1 ';
+const TAB_ON = 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm';
+const TAB_OFF = 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+const CELL = 'game-cell rounded-2xl bg-white/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-700/80 transition-all duration-200 flex items-center justify-center shadow-sm hover:shadow-md active:scale-95';
+
+const statusText = $('status-text'), statusIndicator = $('status-indicator');
+const labelX = $('label-player-x'), labelO = $('label-player-o');
+const scoreCardX = $('score-card-x'), scoreCardO = $('score-card-o');
+const undoBtn = $('undo-btn'), winningLine = $('winning-line');
+const modeBtns = { ai: $('mode-ai'), pvp: $('mode-pvp'), online: $('mode-online') };
+const onlineInitial = $('online-initial-controls'), onlineActive = $('online-active-controls');
+
+const boardEl = $('board');
+const cells = [];
+for (let i = 0; i < 9; i++) {
+  const b = document.createElement('button');
+  b.className = CELL;
+  b.addEventListener('click', () => handleCellClick(i));
+  boardEl.appendChild(b);
+  cells.push(b);
+}
+
+const xSVG = () => `<svg class="w-12 h-12 sm:w-16 sm:h-16 text-playerX animate-scale-in" viewBox="0 0 100 100"><path d="M20 20L80 80M80 20L20 80" stroke="currentColor" stroke-width="16" stroke-linecap="round"/></svg>`;
+const oSVG = () => `<svg class="w-12 h-12 sm:w-16 sm:h-16 text-playerO animate-scale-in" viewBox="0 0 100 100"><circle cx="50" cy="50" r="32" stroke="currentColor" stroke-width="16" fill="none"/></svg>`;
+const mark = p => (p === 'X' ? xSVG() : p === 'O' ? oSVG() : '');
+
+let toastTimer = null;
+function showToast(msg) {
+  const t = $('toast-message');
+  $('toast-text').innerText = msg;
+  t.classList.remove('opacity-0', 'pointer-events-none');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add('opacity-0', 'pointer-events-none'), 3500);
+}
+
+/* ---------- Core game ---------- */
+function initGame(start = 'X') {
+  clearTimeout(aiTimeoutId); aiTimeoutId = null;
+  board = Array(9).fill(null);
+  currentPlayer = start;
+  isGameActive = true;
+  history = [];
+  hideWinningLine();
+  cells.forEach(c => { c.innerHTML = ''; c.classList.remove('cell-glow-x', 'cell-glow-o', 'opacity-50', 'opacity-60'); });
+  updateTurnStatusUI();
+  updateUndoButton();
+  if (gameMode === 'ai' && start === 'O') scheduleAI();
+}
+
+function setStatus(text, color, pulse = true) {
+  statusText.innerText = text;
+  statusIndicator.className = `w-2.5 h-2.5 rounded-full ${color} ${pulse ? 'animate-pulse' : ''}`;
+}
+
+function updateTurnStatusUI() {
+  if (!isGameActive) return;
+  if (gameMode === 'online') {
+    if (!currentRoomId) setStatus('Create or Join a Room', 'bg-slate-400', false);
+    else if (!opponentPresent) setStatus('Waiting for opponent...', 'bg-slate-400');
+    else if (currentPlayer === playerRole) setStatus(`Your Turn (${playerRole})`, 'bg-emerald-500');
+    else setStatus(`Opponent's Turn (${currentPlayer})`, 'bg-amber-500');
+  } else if (currentPlayer === 'X') {
+    setStatus("Player X's Turn", 'bg-blue-500');
+  } else {
+    setStatus(gameMode === 'ai' ? 'AI is Thinking...' : "Player O's Turn", 'bg-pink-500');
+  }
+  scoreCardX.classList.toggle('scale-105', currentPlayer === 'X');
+  scoreCardO.classList.toggle('scale-105', currentPlayer === 'O');
+}
+
+function scheduleAI() {
+  clearTimeout(aiTimeoutId);
+  aiTimeoutId = setTimeout(() => {
+    aiTimeoutId = null;
+    if (!isGameActive || gameMode !== 'ai' || currentPlayer !== 'O') return;
+    const m = getAIMove();
+    if (m != null) makeMove(m, 'O');
+  }, 300 + Math.floor(Math.random() * 200));
+}
+
+function handleCellClick(i) {
+  if (!isGameActive || board[i] !== null) return;
+  sound.init();
+  if (gameMode === 'online') {
+    if (!currentRoomId) return showToast('Create or join a room first!');
+    if (!opponentPresent) return showToast('Waiting for an opponent to join...');
+    if (currentPlayer !== playerRole) return showToast('Wait for your turn!');
+    return makeOnlineMove(i);
+  }
+  if (gameMode === 'ai' && currentPlayer === 'O') return;
+  makeMove(i, currentPlayer);
+  if (isGameActive && gameMode === 'ai' && currentPlayer === 'O') scheduleAI();
+}
+
+function makeMove(i, player) {
+  history.push([...board]);
+  board[i] = player;
+  cells[i].innerHTML = mark(player);
+  player === 'X' ? sound.playX() : sound.playO();
+  const w = checkWin(board);
+  if (w) handleWin(w);
+  else if (board.every(Boolean)) handleTie();
+  else { currentPlayer = player === 'X' ? 'O' : 'X'; updateTurnStatusUI(); }
+  updateUndoButton();
+}
+
+function handleUndo() {
+  if (!isGameActive || !history.length || gameMode === 'online') return;
+  clearTimeout(aiTimeoutId); aiTimeoutId = null;
+  if (gameMode === 'ai') {
+    board = history.length >= 2 ? (history.pop(), history.pop()) : history.pop();
+    currentPlayer = 'X';
+  } else {
+    board = history.pop();
+    currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+  }
+  cells.forEach((c, i) => c.innerHTML = mark(board[i]));
+  updateTurnStatusUI();
+  updateUndoButton();
+}
+
+function updateUndoButton() {
+  undoBtn.disabled = !history.length || !isGameActive || gameMode === 'online';
+}
+
+function checkWin(b) {
+  for (let i = 0; i < WINS.length; i++) {
+    const [a, c, d] = WINS[i];
+    if (b[a] && b[a] === b[c] && b[a] === b[d]) return { winner: b[a], combo: WINS[i], index: i };
+  }
+  return null;
+}
+
+function handleWin(w) {
+  isGameActive = false;
+  clearTimeout(aiTimeoutId); aiTimeoutId = null;
+  stats[w.winner.toLowerCase()]++;
+  saveStats(); updateScoreboardUI();
+  sound.playWin();
+  drawWinningLine(w.index, w.winner);
+  w.combo.forEach(i => cells[i].classList.add(w.winner === 'X' ? 'cell-glow-x' : 'cell-glow-o'));
+  cells.forEach((c, i) => { if (!w.combo.includes(i)) c.classList.add('opacity-50'); });
+  let msg;
+  if (gameMode === 'online') msg = w.winner === playerRole ? 'You Won!' : 'Opponent Won!';
+  else msg = w.winner === 'X' ? 'Player X Wins!' : gameMode === 'ai' ? 'AI Wins!' : 'Player O Wins!';
+  setStatus(msg, w.winner === 'X' ? 'bg-blue-500' : 'bg-pink-500', false);
+  if (typeof confetti === 'function') {
+    try { confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 }, colors: w.winner === 'X' ? ['#3b82f6', '#60a5fa'] : ['#ec4899', '#f472b6'] }); } catch (e) {}
+  }
+  updateUndoButton();
+}
+
+function handleTie() {
+  isGameActive = false;
+  clearTimeout(aiTimeoutId); aiTimeoutId = null;
+  stats.ties++;
+  saveStats(); updateScoreboardUI();
+  sound.playTie();
+  setStatus("It's a Draw!", 'bg-slate-400', false);
+  cells.forEach(c => c.classList.add('opacity-60'));
+  updateUndoButton();
+}
+
+function drawWinningLine(idx, winner) {
+  const [x1, y1, x2, y2] = LINES[idx];
+  winningLine.setAttribute('x1', x1); winningLine.setAttribute('y1', y1);
+  winningLine.setAttribute('x2', x2); winningLine.setAttribute('y2', y2);
+  winningLine.setAttribute('stroke', winner === 'X' ? '#3b82f6' : '#ec4899');
+  winningLine.classList.remove('hidden');
+  winningLine.classList.remove('win-line');
+  void winningLine.getBoundingClientRect();
+  winningLine.classList.add('win-line');
+}
+function hideWinningLine() { winningLine.classList.add('hidden'); winningLine.classList.remove('win-line'); }
+
+/* ---------- AI ---------- */
+function getAIMove() {
+  const empty = board.map((v, i) => v === null ? i : null).filter(v => v !== null);
+  if (!empty.length) return null;
+  const rand = () => empty[Math.floor(Math.random() * empty.length)];
+  if (difficulty === 'easy') return rand();
+  if (difficulty === 'medium' && Math.random() < 0.4) return rand();
+  let best = -Infinity, move = empty[0];
+  for (const i of empty) {
+    board[i] = 'O';
+    const s = minimax(board, 0, false, -Infinity, Infinity);
+    board[i] = null;
+    if (s > best) { best = s; move = i; }
+  }
+  return move;
+}
+
+function minimax(b, depth, max, alpha, beta) {
+  const w = checkWin(b);
+  if (w) return w.winner === 'O' ? 10 - depth : depth - 10;
+  if (b.every(Boolean)) return 0;
+  let best = max ? -Infinity : Infinity;
+  for (let i = 0; i < 9; i++) {
+    if (b[i] !== null) continue;
+    b[i] = max ? 'O' : 'X';
+    const s = minimax(b, depth + 1, !max, alpha, beta);
+    b[i] = null;
+    if (max) { best = Math.max(best, s); alpha = Math.max(alpha, s); }
+    else { best = Math.min(best, s); beta = Math.min(beta, s); }
+    if (beta <= alpha) break;
+  }
+  return best;
+}
+
+/* ================= ONLINE MULTIPLAYER ================= */
+const BROKERS = [
+  'wss://broker.emqx.io:8084/mqtt',
+  'wss://broker.hivemq.com:8884/mqtt',
+  'wss://test.mosquitto.org:8081'
+];
+const myClientId = 'ttt_' + Math.random().toString(36).slice(2, 11);
+let currentRoomId = null, playerRole = null, currentTopic = null;
+let brokerIdx = 0, mqttClient = null, mqttReady = false;
+let round = 0, opponentId = null, opponentPresent = false, lastSeen = 0;
+let hbTimer = null, joinTimer = null;
+const seenIds = new Set();
+let localChannel = null;
+try { localChannel = new BroadcastChannel('ttt_pro_local_sync'); localChannel.onmessage = e => receive(e.data); } catch (e) {}
+
+const startFor = r => (r % 2 === 0 ? 'X' : 'O');
+const countMoves = b => b.filter(Boolean).length;
+const snapshot = () => ({ board: [...board], turn: currentPlayer, round });
+
+function generateRoomCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let c = '';
+  for (let i = 0; i < 6; i++) c += chars[Math.floor(Math.random() * chars.length)];
+  return c;
+}
+
+function setNetStatus(text, live) {
+  const el = $('network-status');
+  el.className = `text-[11px] font-bold flex items-center gap-1 ${live ? 'text-emerald-500' : 'text-amber-500'}`;
+  el.innerHTML = `<span class="w-2 h-2 rounded-full ${live ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}"></span> ${text}`;
+}
+
+function connectMQTT() {
+  if (mqttClient) return;
+  if (typeof mqtt === 'undefined') { setNetStatus('Same-device only', false); return; }
+  setNetStatus('Connecting...', false);
+  const c = mqtt.connect(BROKERS[brokerIdx], { clientId: myClientId, clean: true, connectTimeout: 5000, reconnectPeriod: 0 });
+  mqttClient = c;
+  c.on('connect', () => {
+    mqttReady = true;
+    setNetStatus('Online', true);
+    if (currentTopic) c.subscribe(currentTopic);
+  });
+  c.on('message', (t, m) => { try { receive(JSON.parse(m.toString())); } catch (e) {} });
+  const fail = () => {
+    if (mqttClient !== c) return;
+    mqttReady = false; mqttClient = null;
+    try { c.end(true); } catch (e) {}
+    brokerIdx = (brokerIdx + 1) % BROKERS.length;
+    setNetStatus('Reconnecting...', false);
+    setTimeout(() => { if (gameMode === 'online') connectMQTT(); }, 1500);
+  };
+  c.on('error', fail);
+  c.on('close', fail);
+}
+
+function send(msg) {
+  if (!currentRoomId) return;
+  msg.from = myClientId; msg.room = currentRoomId; msg.id = Math.random().toString(36).slice(2);
+  try { if (localChannel) localChannel.postMessage(msg); } catch (e) {}
+  if (mqttReady && currentTopic) { try { mqttClient.publish(currentTopic, JSON.stringify(msg)); } catch (e) {} }
+}
+
+function receive(d) {
+  if (!d || !currentRoomId || d.room !== currentRoomId || d.from === myClientId) return;
+  if (seenIds.has(d.id)) return;
+  seenIds.add(d.id);
+  if (seenIds.size > 300) seenIds.delete(seenIds.values().next().value);
+
+  if (d.type === 'JOIN') {
+    if (playerRole !== 'X') return;
+    if (opponentId && opponentId !== d.from) { send({ type: 'FULL', to: d.from }); return; }
+    opponentId = d.from; lastSeen = Date.now();
+    setOpponent(true);
+    send({ type: 'STATE', to: d.from, ...snapshot() });
+    return;
+  }
+  if (d.type === 'FULL') {
+    if (d.to === myClientId) { showToast('That room is already full'); leaveOnlineRoom(); }
+    return;
+  }
+  if (d.to && d.to !== myClientId) return;
+  if (playerRole === 'O' && !opponentId) opponentId = d.from;
+  if (d.from !== opponentId) return;
+
+  lastSeen = Date.now();
+  if (!opponentPresent && d.type !== 'BYE') setOpponent(true);
+
+  if (d.type === 'STATE') { clearInterval(joinTimer); applyState(d); }
+  else if (d.type === 'MOVE' || d.type === 'PING') applyState(d);
+  else if (d.type === 'RESET') { applyState(d); showToast('Opponent started a new match'); }
+  else if (d.type === 'BYE') {
+    setOpponent(false);
+    if (playerRole === 'X') opponentId = null;
+    showToast('Opponent left the room');
+  }
+}
+
+function applyState(d) {
+  if (!(d.round > round || countMoves(d.board) > countMoves(board))) return;
+  if (d.round > round) {
+    round = d.round;
+    initGame(startFor(round));
+    if (countMoves(d.board) === 0) return;
+  }
+  const prev = countMoves(board);
+  board = [...d.board];
+  currentPlayer = d.turn;
+  isGameActive = true;
+  hideWinningLine();
+  cells.forEach((c, i) => {
+    c.classList.remove('cell-glow-x', 'cell-glow-o', 'opacity-50', 'opacity-60');
+    c.innerHTML = mark(board[i]);
+  });
+  if (countMoves(board) > prev) (currentPlayer === 'X' ? sound.playO() : sound.playX());
+  const w = checkWin(board);
+  if (w) handleWin(w);
+  else if (board.every(Boolean)) handleTie();
+  else updateTurnStatusUI();
+}
+
+function setOpponent(present) {
+  opponentPresent = present;
+  if (playerRole === 'X') labelO.innerText = present ? 'Opponent (O)' : 'Waiting...';
+  else if (playerRole === 'O') labelX.innerText = present ? 'Opponent (X)' : 'Waiting...';
+  updateTurnStatusUI();
+}
+
+function enterRoom(code, role) {
+  currentRoomId = code;
+  currentTopic = 'tictactoe_pro_game_v1/' + code;
+  playerRole = role;
+  opponentId = null; opponentPresent = false; round = 0; lastSeen = Date.now();
+  seenIds.clear();
+  connectMQTT();
+  if (mqttReady) { try { mqttClient.subscribe(currentTopic); } catch (e) {} }
+
+  $('display-room-code').innerText = code;
+  onlineInitial.classList.add('hidden');
+  onlineActive.classList.remove('hidden');
+  onlineActive.classList.add('flex');
+  labelX.innerText = role === 'X' ? 'You (X)' : 'Waiting...';
+  labelO.innerText = role === 'O' ? 'You (O)' : 'Waiting...';
+  initGame('X');
+
+  clearInterval(hbTimer);
+  hbTimer = setInterval(() => {
+    send({ type: 'PING', ...snapshot() });
+    if (opponentPresent && Date.now() - lastSeen > 9000) {
+      setOpponent(false);
+      if (playerRole === 'X') opponentId = null;
+      showToast('Opponent disconnected');
     }
-    setupPWA();
-
-    class AudioFX {
-      constructor() {
-        this.ctx = null;
-        this.enabled = true;
-      }
-
-      init() {
-        if (!this.ctx) {
-          const AudioContext = window.AudioContext || window.webkitAudioContext;
-          if (AudioContext) this.ctx = new AudioContext();
-        }
-        if (this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume().catch(() => {});
-        }
-      }
-
-      playTone(freq, type, duration, gainVal = 0.1) {
-        if (!this.enabled) return;
-        this.init();
-        if (!this.ctx) return;
-        try {
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = type;
-          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-          gain.gain.setValueAtTime(gainVal, this.ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start();
-          osc.stop(this.ctx.currentTime + duration);
-        } catch (e) {}
-      }
-
-      playX() { this.playTone(520, 'sine', 0.15, 0.15); }
-      playO() { this.playTone(330, 'triangle', 0.2, 0.2); }
-      playWin() {
-        if (!this.enabled) return;
-        [440, 554.37, 659.25, 880].forEach((freq, idx) => {
-          setTimeout(() => this.playTone(freq, 'sine', 0.25, 0.15), idx * 90);
-        });
-      }
-      playTie() {
-        if (!this.enabled) return;
-        [300, 260, 220].forEach((freq, idx) => {
-          setTimeout(() => this.playTone(freq, 'sawtooth', 0.2, 0.08), idx * 80);
-        });
-      }
-    }
-
-    const soundEngine = new AudioFX();
-
-    const WINNING_COMBOS = [
-      [0, 1, 2], [3, 4, 5], [6, 7, 8],
-      [0, 3, 6], [1, 4, 7], [2, 5, 8],
-      [0, 4, 8], [2, 4, 6]
-    ];
-
-    let board = Array(9).fill(null);
-    let currentPlayer = 'X';
-    let isGameActive = true;
-    let gameMode = 'ai';
-    let difficulty = 'unbeatable';
-    let history = [];
-    let aiTimeoutId = null;
-
-    let mqttClient = null;
-    let isWebsocketBlocked = false;
-    let myClientId = 'user_' + Math.random().toString(36).substr(2, 9);
-    let currentRoomId = null;
-    let playerRole = null;
-    let currentTopic = null;
-
-    const localChannel = new BroadcastChannel('ttt_canvas_local_sync');
-
-    localChannel.onmessage = (event) => {
-      if (event.data && event.data.roomId === currentRoomId && event.data.senderId !== myClientId) {
-        handleNetworkPayload(event.data);
-      }
-    };
-
-    let stats = { x: 0, o: 0, ties: 0 };
-
-    const cells = document.querySelectorAll('.game-cell');
-    const statusText = document.getElementById('status-text');
-    const statusIndicator = document.getElementById('status-indicator');
-    const scoreXEl = document.getElementById('score-x');
-    const scoreOEl = document.getElementById('score-o');
-    const scoreTiesEl = document.getElementById('score-ties');
-    const labelPlayerX = document.getElementById('label-player-x');
-    const labelPlayerO = document.getElementById('label-player-o');
-    const modeAiBtn = document.getElementById('mode-ai');
-    const modePvpBtn = document.getElementById('mode-pvp');
-    const modeOnlineBtn = document.getElementById('mode-online');
-    const difficultyWrapper = document.getElementById('difficulty-wrapper');
-    const difficultySelect = document.getElementById('difficulty-select');
-    const onlineWrapper = document.getElementById('online-wrapper');
-    const onlineInitialControls = document.getElementById('online-initial-controls');
-    const onlineActiveControls = document.getElementById('online-active-controls');
-    const createRoomBtn = document.getElementById('create-room-btn');
-    const joinRoomBtn = document.getElementById('join-room-btn');
-    const leaveRoomBtn = document.getElementById('leave-room-btn');
-    const roomCodeInput = document.getElementById('room-code-input');
-    const displayRoomCode = document.getElementById('display-room-code');
-    const copyRoomBtn = document.getElementById('copy-room-btn');
-    const restartBtn = document.getElementById('restart-btn');
-    const undoBtn = document.getElementById('undo-btn');
-    const themeBtn = document.getElementById('theme-btn');
-    const soundBtn = document.getElementById('sound-btn');
-    const resetStatsBtn = document.getElementById('reset-stats-btn');
-    const winningLine = document.getElementById('winning-line');
-    const scoreCardX = document.getElementById('score-card-x');
-    const scoreCardO = document.getElementById('score-card-o');
-
-    function showToast(msg) {
-      const toast = document.getElementById('toast-message');
-      document.getElementById('toast-text').innerText = msg;
-      toast.classList.remove('opacity-0', 'pointer-events-none');
-      setTimeout(() => {
-        toast.classList.add('opacity-0', 'pointer-events-none');
-      }, 3500);
-    }
-
-    function getXSVG() {
-      return `<svg class="w-12 h-12 sm:w-16 sm:h-16 text-playerX animate-scale-in" viewBox="0 0 100 100">
-        <path d="M 20 20 L 80 80 M 80 20 L 20 80" stroke="currentColor" stroke-width="16" stroke-linecap="round"/>
-      </svg>`;
-    }
-
-    function getOSVG() {
-      return `<svg class="w-12 h-12 sm:w-16 sm:h-16 text-playerO animate-scale-in" viewBox="0 0 100 100">
-        <circle cx="50" cy="50" r="32" stroke="currentColor" stroke-width="16" fill="none" stroke-linecap="round"/>
-      </svg>`;
-    }
-
-    function initGame() {
-      if (aiTimeoutId) {
-        clearTimeout(aiTimeoutId);
-        aiTimeoutId = null;
-      }
-      board = Array(9).fill(null);
-      currentPlayer = 'X';
-      isGameActive = true;
-      history = [];
-      hideWinningLine();
-      cells.forEach(cell => {
-        cell.innerHTML = '';
-        cell.classList.remove('cell-glow-x', 'cell-glow-o', 'opacity-50', 'opacity-60');
-      });
-      updateTurnStatusUI();
-      updateUndoButton();
-    }
-
-    function updateTurnStatusUI() {
-      if (!isGameActive) return;
-
-      if (gameMode === 'online') {
-        if (!currentRoomId) {
-          statusText.innerText = "Create or Join a Room";
-          statusIndicator.className = "w-2.5 h-2.5 rounded-full bg-slate-400";
-          return;
-        }
-        if (currentPlayer === playerRole) {
-          statusText.innerText = "Your Turn (" + playerRole + ")";
-          statusIndicator.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse";
-        } else {
-          statusText.innerText = "Opponent's Turn (" + currentPlayer + ")";
-          statusIndicator.className = "w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse";
-        }
-      } else {
-        if (currentPlayer === 'X') {
-          statusText.innerText = "Player X's Turn";
-          statusIndicator.className = "w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse";
-        } else {
-          statusText.innerText = gameMode === 'ai' ? "AI is Thinking..." : "Player O's Turn";
-          statusIndicator.className = "w-2.5 h-2.5 rounded-full bg-pink-500 animate-pulse";
-        }
-      }
-
-      if (currentPlayer === 'X') {
-        scoreCardX.classList.add('scale-105', 'shadow-blue-500/20');
-        scoreCardO.classList.remove('scale-105', 'shadow-pink-500/20');
-      } else {
-        scoreCardO.classList.add('scale-105', 'shadow-pink-500/20');
-        scoreCardX.classList.remove('scale-105', 'shadow-blue-500/20');
-      }
-    }
-
-    function handleCellClick(index) {
-      if (!isGameActive || board[index] !== null) return;
-
-      soundEngine.init();
-
-      if (gameMode === 'online') {
-        if (!currentRoomId || currentPlayer !== playerRole) {
-          showToast(currentPlayer !== playerRole ? "Wait for your turn!" : "Join a room first!");
-          return;
-        }
-        makeOnlineMove(index);
-        return;
-      }
-
-      if (gameMode === 'ai' && currentPlayer === 'O') return;
-
-      makeMove(index, currentPlayer);
-
-      if (isGameActive && gameMode === 'ai' && currentPlayer === 'O') {
-        updateTurnStatusUI();
-        const delay = Math.floor(Math.random() * 200) + 300;
-        aiTimeoutId = setTimeout(() => {
-          aiTimeoutId = null;
-          if (!isGameActive || gameMode !== 'ai') return;
-          const aiMove = getAIMove();
-          if (aiMove !== null && aiMove !== undefined) {
-            makeMove(aiMove, 'O');
-          }
-        }, delay);
-      }
-    }
-
-    function makeMove(index, player) {
-      history.push([...board]);
-      updateUndoButton();
-
-      board[index] = player;
-      cells[index].innerHTML = player === 'X' ? getXSVG() : getOSVG();
-
-      if (player === 'X') soundEngine.playX();
-      else soundEngine.playO();
-
-      const winInfo = checkWin(board);
-
-      if (winInfo) {
-        handleWin(winInfo);
-      } else if (board.every(cell => cell !== null)) {
-        handleTie();
-      } else {
-        currentPlayer = player === 'X' ? 'O' : 'X';
-        updateTurnStatusUI();
-      }
-    }
-
-    function handleUndo() {
-      if (!isGameActive || history.length === 0 || gameMode === 'online') return;
-
-      if (aiTimeoutId) {
-        clearTimeout(aiTimeoutId);
-        aiTimeoutId = null;
-      }
-
-      if (gameMode === 'ai') {
-        if (history.length >= 2) {
-          board = history.pop();
-          board = history.pop();
-        } else if (history.length === 1) {
-          board = history.pop();
-        }
-        currentPlayer = 'X';
-      } else {
-        board = history.pop();
-        currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
-      }
-
-      cells.forEach((cell, idx) => {
-        const val = board[idx];
-        cell.innerHTML = val === 'X' ? getXSVG() : (val === 'O' ? getOSVG() : '');
-      });
-
-      updateTurnStatusUI();
-      updateUndoButton();
-    }
-
-    function updateUndoButton() {
-      undoBtn.disabled = history.length === 0 || !isGameActive || gameMode === 'online';
-    }
-
-    function checkWin(currentBoard) {
-      for (let i = 0; i < WINNING_COMBOS.length; i++) {
-        const [a, b, c] = WINNING_COMBOS[i];
-        if (currentBoard[a] && currentBoard[a] === currentBoard[b] && currentBoard[a] === currentBoard[c]) {
-          return { winner: currentBoard[a], combo: [a, b, c], comboIndex: i };
-        }
-      }
-      return null;
-    }
-
-    function handleWin(winInfo) {
-      isGameActive = false;
-      if (aiTimeoutId) {
-        clearTimeout(aiTimeoutId);
-        aiTimeoutId = null;
-      }
-      const winner = winInfo.winner;
-      stats[winner.toLowerCase()]++;
-      saveStats();
-      updateScoreboardUI();
-      soundEngine.playWin();
-
-      drawWinningLine(winInfo.comboIndex, winner);
-      winInfo.combo.forEach(idx => {
-        cells[idx].classList.add(winner === 'X' ? 'cell-glow-x' : 'cell-glow-o');
-      });
-
-      cells.forEach((cell, idx) => {
-        if (!winInfo.combo.includes(idx)) cell.classList.add('opacity-50');
-      });
-
-      if (gameMode === 'online') {
-        statusText.innerText = winner === playerRole ? "You Won!" : "Opponent Won!";
-      } else {
-        statusText.innerText = winner === 'X' ? 'Player X Wins!' : (gameMode === 'ai' ? 'AI Wins!' : 'Player O Wins!');
-      }
-      statusIndicator.className = `w-2.5 h-2.5 rounded-full ${winner === 'X' ? 'bg-blue-500' : 'bg-pink-500'}`;
-
-      if (typeof confetti === 'function') {
-        try {
-          confetti({
-            particleCount: 80,
-            spread: 70,
-            origin: { y: 0.6 },
-            colors: winner === 'X' ? ['#3b82f6', '#60a5fa'] : ['#ec4899', '#f472b6']
-          });
-        } catch(e){}
-      }
-      updateUndoButton();
-    }
-
-    function handleTie() {
-      isGameActive = false;
-      if (aiTimeoutId) {
-        clearTimeout(aiTimeoutId);
-        aiTimeoutId = null;
-      }
-      stats.ties++;
-      saveStats();
-      updateScoreboardUI();
-      soundEngine.playTie();
-
-      statusText.innerText = "It's a Draw!";
-      statusIndicator.className = "w-2.5 h-2.5 rounded-full bg-slate-400";
-      cells.forEach(cell => cell.classList.add('opacity-60'));
-      updateUndoButton();
-    }
-
-    function drawWinningLine(comboIndex, winner) {
-      const coords = [
-        { x1: 20, y1: 50, x2: 280, y2: 50 },
-        { x1: 20, y1: 150, x2: 280, y2: 150 },
-        { x1: 20, y1: 250, x2: 280, y2: 250 },
-        { x1: 50, y1: 20, x2: 50, y2: 280 },
-        { x1: 150, y1: 20, x2: 150, y2: 280 },
-        { x1: 250, y1: 20, x2: 250, y2: 280 },
-        { x1: 30, y1: 30, x2: 270, y2: 270 },
-        { x1: 270, y1: 30, x2: 30, y2: 270 }
-      ];
-
-      const line = coords[comboIndex];
-      winningLine.setAttribute('x1', line.x1);
-      winningLine.setAttribute('y1', line.y1);
-      winningLine.setAttribute('x2', line.x2);
-      winningLine.setAttribute('y2', line.y2);
-      winningLine.setAttribute('stroke', winner === 'X' ? '#3b82f6' : '#ec4899');
-      winningLine.classList.remove('hidden');
-      winningLine.classList.add('win-line');
-    }
-
-    function hideWinningLine() {
-      winningLine.classList.add('hidden');
-      winningLine.classList.remove('win-line');
-    }
-
-    function getAIMove() {
-      const emptyIndices = board.map((val, idx) => val === null ? idx : null).filter(val => val !== null);
-      if (emptyIndices.length === 0) return null;
-
-      if (difficulty === 'easy') {
-        return emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
-      }
-      if (difficulty === 'medium' && Math.random() < 0.4) {
-        return emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
-      }
-
-      let bestScore = -Infinity;
-      let move = emptyIndices[0];
-      for (let i = 0; i < 9; i++) {
-        if (board[i] === null) {
-          board[i] = 'O';
-          let score = minimax(board, 0, false, -Infinity, Infinity);
-          board[i] = null;
-          if (score > bestScore) {
-            bestScore = score;
-            move = i;
-          }
-        }
-      }
-      return move;
-    }
-
-    function minimax(tempBoard, depth, isMaximizing, alpha, beta) {
-      const winInfo = checkWin(tempBoard);
-      if (winInfo) return winInfo.winner === 'O' ? (10 - depth) : (depth - 10);
-      if (tempBoard.every(cell => cell !== null)) return 0;
-
-      if (isMaximizing) {
-        let maxEval = -Infinity;
-        for (let i = 0; i < 9; i++) {
-          if (tempBoard[i] === null) {
-            tempBoard[i] = 'O';
-            let evaluation = minimax(tempBoard, depth + 1, false, alpha, beta);
-            tempBoard[i] = null;
-            maxEval = Math.max(maxEval, evaluation);
-            alpha = Math.max(alpha, evaluation);
-            if (beta <= alpha) break;
-          }
-        }
-        return maxEval;
-      } else {
-        let minEval = Infinity;
-        for (let i = 0; i < 9; i++) {
-          if (tempBoard[i] === null) {
-            tempBoard[i] = 'X';
-            let evaluation = minimax(tempBoard, depth + 1, true, alpha, beta);
-            tempBoard[i] = null;
-            minEval = Math.min(minEval, evaluation);
-            beta = Math.min(beta, evaluation);
-            if (beta <= alpha) break;
-          }
-        }
-        return minEval;
-      }
-    }
-
-    function generateRoomCode() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let code = '';
-      for (let i = 0; i < 6; i++) {
-        code += chars.charAt(Math.floor(Math.random() * chars.length));
-      }
-      return code;
-    }
-
-    function updateNetworkStatusUI(status, isLive) {
-      const netStatus = document.getElementById('network-status');
-      netStatus.innerHTML = `<span class="w-2 h-2 rounded-full ${isLive ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}"></span> ${status}`;
-      netStatus.className = `text-[11px] font-bold ${isLive ? 'text-emerald-500' : 'text-amber-500'} flex items-center gap-1`;
-    }
-
-    function initMQTTNetwork() {
-      if (mqttClient || isWebsocketBlocked) return;
-      
-      try {
-        if (typeof mqtt === 'undefined') {
-          isWebsocketBlocked = true;
-          updateNetworkStatusUI('Local Sync Active', false);
-          return;
-        }
-
-        mqttClient = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
-          clientId: myClientId,
-          keepalive: 60,
-          clean: true,
-          connectTimeout: 4000,
-          reconnectPeriod: 2000
-        });
-
-        mqttClient.on('connect', () => {
-          updateNetworkStatusUI('Network Active', true);
-        });
-
-        mqttClient.on('error', () => {
-          isWebsocketBlocked = true;
-          updateNetworkStatusUI('Local Sync Active', false);
-          if (mqttClient) {
-            try { mqttClient.end(true); } catch(e){}
-            mqttClient = null;
-          }
-        });
-
-        mqttClient.on('message', (topic, message) => {
-          try {
-            const data = JSON.parse(message.toString());
-            if (data.senderId === myClientId) return;
-            handleNetworkPayload(data);
-          } catch(e) {}
-        });
-      } catch (e) {
-        isWebsocketBlocked = true;
-        updateNetworkStatusUI('Local Sync Active', false);
-      }
-    }
-
-    function publishMessage(payload) {
-      payload.senderId = myClientId;
-      payload.roomId = currentRoomId;
-
-      localChannel.postMessage(payload);
-
-      if (mqttClient && currentTopic && !isWebsocketBlocked) {
-        try {
-          mqttClient.publish(currentTopic, JSON.stringify(payload));
-        } catch(e) {}
-      }
-    }
-
-    function handleNetworkPayload(data) {
-      if (data.type === 'JOIN_REQUEST') {
-        labelPlayerO.innerText = "Opponent (O)";
-        showToast("Opponent joined!");
-        publishMessage({
-          type: 'GAME_STATE',
-          board: board,
-          turn: currentPlayer,
-          isGameActive: isGameActive
-        });
-      } else if (data.type === 'GAME_STATE') {
-        board = data.board;
-        currentPlayer = data.turn;
-        isGameActive = data.isGameActive;
-
-        cells.forEach((cell, idx) => {
-          const val = board[idx];
-          cell.innerHTML = val === 'X' ? getXSVG() : (val === 'O' ? getOSVG() : '');
-        });
-
-        const winInfo = checkWin(board);
-        if (winInfo) {
-          handleWin(winInfo);
-        } else if (board.every(cell => cell !== null)) {
-          handleTie();
-        } else {
-          hideWinningLine();
-          updateTurnStatusUI();
-        }
-      } else if (data.type === 'MAKE_MOVE') {
-        board[data.index] = data.player;
-        cells[data.index].innerHTML = data.player === 'X' ? getXSVG() : getOSVG();
-
-        if (data.player === 'X') soundEngine.playX();
-        else soundEngine.playO();
-
-        const winInfo = checkWin(board);
-        if (winInfo) {
-          handleWin(winInfo);
-        } else if (board.every(cell => cell !== null)) {
-          handleTie();
-        } else {
-          currentPlayer = data.player === 'X' ? 'O' : 'X';
-          updateTurnStatusUI();
-        }
-      } else if (data.type === 'RESET_MATCH') {
-        initGame();
-        showToast("Opponent restarted match!");
-      } else if (data.type === 'LEAVE_ROOM') {
-        labelPlayerO.innerText = "Waiting...";
-        showToast("Opponent left room");
-      }
-    }
-
-    function createOnlineRoom() {
-      initMQTTNetwork();
-      const code = generateRoomCode();
-      currentRoomId = code;
-      currentTopic = 'tictactoe_pro_game_v1/' + code;
-      playerRole = 'X';
-
-      if (mqttClient && !isWebsocketBlocked) {
-        try { mqttClient.subscribe(currentTopic); } catch(e){}
-      }
-
-      displayRoomCode.innerText = code;
-      onlineInitialControls.classList.add('hidden');
-      onlineActiveControls.classList.remove('hidden');
-
-      labelPlayerX.innerText = "You (X)";
-      labelPlayerO.innerText = "Waiting...";
-
-      initGame();
-      showToast("Room created! Code: " + code);
-    }
-
-    function joinOnlineRoom(providedCode) {
-      initMQTTNetwork();
-      const code = (providedCode || roomCodeInput.value).trim().toUpperCase();
-      if (!code || code.length !== 6) {
-        showToast("Enter a 6-character room code");
-        return;
-      }
-
-      currentRoomId = code;
-      currentTopic = 'tictactoe_pro_game_v1/' + code;
-      playerRole = 'O';
-
-      if (mqttClient && !isWebsocketBlocked) {
-        try { mqttClient.subscribe(currentTopic); } catch(e){}
-      }
-
-      displayRoomCode.innerText = code;
-      onlineInitialControls.classList.add('hidden');
-      onlineActiveControls.classList.remove('hidden');
-
-      labelPlayerX.innerText = "Opponent (X)";
-      labelPlayerO.innerText = "You (O)";
-
-      initGame();
-
-      setTimeout(() => {
-        publishMessage({ type: 'JOIN_REQUEST' });
-      }, 300);
-
-      showToast("Joined room " + code);
-    }
-
-    function makeOnlineMove(index) {
-      if (!currentRoomId || board[index] !== null || !isGameActive) return;
-
-      board[index] = playerRole;
-      cells[index].innerHTML = playerRole === 'X' ? getXSVG() : getOSVG();
-
-      if (playerRole === 'X') soundEngine.playX();
-      else soundEngine.playO();
-
-      publishMessage({
-        type: 'MAKE_MOVE',
-        index: index,
-        player: playerRole
-      });
-
-      const winInfo = checkWin(board);
-      if (winInfo) {
-        handleWin(winInfo);
-      } else if (board.every(cell => cell !== null)) {
-        handleTie();
-      } else {
-        currentPlayer = playerRole === 'X' ? 'O' : 'X';
-        updateTurnStatusUI();
-      }
-    }
-
-    function resetOnlineGame() {
-      initGame();
-      publishMessage({ type: 'RESET_MATCH' });
-      showToast("New match started!");
-    }
-
-    function leaveOnlineRoom() {
-      if (mqttClient && currentTopic && !isWebsocketBlocked) {
-        publishMessage({ type: 'LEAVE_ROOM' });
-        try { mqttClient.unsubscribe(currentTopic); } catch(e){}
-      }
-      currentRoomId = null;
-      currentTopic = null;
-      playerRole = null;
-      onlineActiveControls.classList.add('hidden');
-      onlineInitialControls.classList.remove('hidden');
-      labelPlayerX.innerText = "Player X";
-      labelPlayerO.innerText = "AI (O)";
-      initGame();
-      showToast("Left online room");
-    }
-
-    function loadSavedState() {
-      const savedStats = localStorage.getItem('ttt_pro_stats');
-      if (savedStats) {
-        try { stats = JSON.parse(savedStats); } catch(e){}
-      }
-      const savedTheme = localStorage.getItem('ttt_pro_theme');
-      if (savedTheme === 'light') document.documentElement.classList.remove('dark');
-      else document.documentElement.classList.add('dark');
-
-      const savedSound = localStorage.getItem('ttt_pro_sound');
-      if (savedSound === 'false') soundEngine.enabled = false;
-
-      updateThemeIcon();
-      updateSoundIcon();
-      updateScoreboardUI();
-    }
-
-    function saveStats() {
-      localStorage.setItem('ttt_pro_stats', JSON.stringify(stats));
-    }
-
-    function updateScoreboardUI() {
-      scoreXEl.innerText = stats.x;
-      scoreOEl.innerText = stats.o;
-      scoreTiesEl.innerText = stats.ties;
-    }
-
-    function updateThemeIcon() {
-      const isDark = document.documentElement.classList.contains('dark');
-      themeBtn.innerHTML = isDark
-        ? `<i data-lucide="sun" class="w-4 h-4 sm:w-5 sm:h-5"></i>`
-        : `<i data-lucide="moon" class="w-4 h-4 sm:w-5 sm:h-5"></i>`;
-      if (window.lucide) lucide.createIcons();
-    }
-
-    function updateSoundIcon() {
-      soundBtn.innerHTML = soundEngine.enabled
-        ? `<i data-lucide="volume-2" class="w-4 h-4 sm:w-5 sm:h-5"></i>`
-        : `<i data-lucide="volume-x" class="w-4 h-4 sm:w-5 sm:h-5 text-red-400"></i>`;
-      if (window.lucide) lucide.createIcons();
-    }
-
-    cells.forEach(cell => {
-      cell.addEventListener('click', () => {
-        const index = parseInt(cell.getAttribute('data-cell'));
-        handleCellClick(index);
-      });
-    });
-
-    restartBtn.addEventListener('click', () => {
-      soundEngine.init();
-      if (gameMode === 'online' && currentRoomId) {
-        resetOnlineGame();
-      } else {
-        initGame();
-      }
-    });
-
-    undoBtn.addEventListener('click', handleUndo);
-
-    modeAiBtn.addEventListener('click', () => {
-      soundEngine.init();
-      if (gameMode === 'online') leaveOnlineRoom();
-      gameMode = 'ai';
-      modeAiBtn.className = "py-1.5 rounded-lg text-center transition font-bold bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm";
-      modePvpBtn.className = "py-1.5 rounded-lg text-center transition font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white";
-      modeOnlineBtn.className = "py-1.5 rounded-lg text-center transition font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center gap-1";
-      difficultyWrapper.classList.remove('hidden');
-      onlineWrapper.classList.add('hidden');
-      labelPlayerX.innerText = "Player X";
-      labelPlayerO.innerText = "AI (O)";
-      initGame();
-    });
-
-    modePvpBtn.addEventListener('click', () => {
-      soundEngine.init();
-      if (gameMode === 'online') leaveOnlineRoom();
-      gameMode = 'pvp';
-      modePvpBtn.className = "py-1.5 rounded-lg text-center transition font-bold bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm";
-      modeAiBtn.className = "py-1.5 rounded-lg text-center transition font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white";
-      modeOnlineBtn.className = "py-1.5 rounded-lg text-center transition font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center gap-1";
-      difficultyWrapper.classList.add('hidden');
-      onlineWrapper.classList.add('hidden');
-      labelPlayerX.innerText = "Player X";
-      labelPlayerO.innerText = "Player O";
-      initGame();
-    });
-
-    modeOnlineBtn.addEventListener('click', () => {
-      soundEngine.init();
-      gameMode = 'online';
-      modeOnlineBtn.className = "py-1.5 rounded-lg text-center transition font-bold bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm flex items-center justify-center gap-1";
-      modeAiBtn.className = "py-1.5 rounded-lg text-center transition font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white";
-      modePvpBtn.className = "py-1.5 rounded-lg text-center transition font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white";
-      difficultyWrapper.classList.add('hidden');
-      onlineWrapper.classList.remove('hidden');
-      initGame();
-      initMQTTNetwork();
-    });
-
-    difficultySelect.addEventListener('change', (e) => {
-      difficulty = e.target.value;
-      initGame();
-    });
-
-    createRoomBtn.addEventListener('click', createOnlineRoom);
-    joinRoomBtn.addEventListener('click', () => joinOnlineRoom());
-    leaveRoomBtn.addEventListener('click', leaveOnlineRoom);
-
-    copyRoomBtn.addEventListener('click', () => {
-      if (!currentRoomId) return;
-      const shareUrl = window.location.origin + window.location.pathname + '?room=' + currentRoomId;
-      try {
-        const tempInput = document.createElement('input');
-        tempInput.value = shareUrl;
-        document.body.appendChild(tempInput);
-        tempInput.select();
-        document.execCommand('copy');
-        document.body.removeChild(tempInput);
-        showToast("Invite link copied!");
-      } catch (e) {
-        showToast("Room code: " + currentRoomId);
-      }
-    });
-
-    themeBtn.addEventListener('click', () => {
-      document.documentElement.classList.toggle('dark');
-      const isDark = document.documentElement.classList.contains('dark');
-      localStorage.setItem('ttt_pro_theme', isDark ? 'dark' : 'light');
-      updateThemeIcon();
-    });
-
-    soundBtn.addEventListener('click', () => {
-      soundEngine.enabled = !soundEngine.enabled;
-      if (soundEngine.enabled) soundEngine.init();
-      localStorage.setItem('ttt_pro_sound', soundEngine.enabled ? 'true' : 'false');
-      updateSoundIcon();
-    });
-
-    resetStatsBtn.addEventListener('click', () => {
-      stats = { x: 0, o: 0, ties: 0 };
-      saveStats();
-      updateScoreboardUI();
-    });
-
-    window.onload = () => {
-      if (window.lucide) lucide.createIcons();
-      loadSavedState();
-      initGame();
-
-      const urlParams = new URLSearchParams(window.location.search);
-      const roomParam = urlParams.get('room');
-      if (roomParam && roomParam.length === 6) {
-        modeOnlineBtn.click();
-        joinOnlineRoom(roomParam);
-      }
-    };
-  </script>
+  }, 3000);
+}
+
+function createOnlineRoom() {
+  const code = generateRoomCode();
+  enterRoom(code, 'X');
+  showToast('Room created! Share code: ' + code);
+}
+
+function joinOnlineRoom(providedCode) {
+  const code = (providedCode || $('room-code-input').value).trim().toUpperCase();
+  if (code.length !== 6) return showToast('Enter a 6-character room code');
+  enterRoom(code, 'O');
+  showToast('Joining room ' + code + '...');
+  let tries = 0;
+  clearInterval(joinTimer);
+  send({ type: 'JOIN' });
+  joinTimer = setInterval(() => {
+    if (opponentPresent) return clearInterval(joinTimer);
+    if (++tries > 20) { clearInterval(joinTimer); return showToast("Couldn't reach the host. Check the code."); }
+    send({ type: 'JOIN' });
+  }, 1200);
+}
+
+function makeOnlineMove(i) {
+  if (!currentRoomId || !opponentPresent || !isGameActive) return;
+  if (board[i] !== null || currentPlayer !== playerRole) return;
+  board[i] = playerRole;
+  cells[i].innerHTML = mark(playerRole);
+  playerRole === 'X' ? sound.playX() : sound.playO();
+  const w = checkWin(board);
+  if (w) handleWin(w);
+  else if (board.every(Boolean)) handleTie();
+  else { currentPlayer = playerRole === 'X' ? 'O' : 'X'; updateTurnStatusUI(); }
+  send({ type: 'MOVE', ...snapshot() });
+}
+
+function resetOnlineGame() {
+  round++;
+  initGame(startFor(round));
+  send({ type: 'RESET', ...snapshot() });
+  showToast('New match started!');
+}
+
+function leaveOnlineRoom(quiet) {
+  if (currentRoomId) send({ type: 'BYE' });
+  if (mqttReady && currentTopic) { try { mqttClient.unsubscribe(currentTopic); } catch (e) {} }
+  clearInterval(hbTimer); clearInterval(joinTimer);
+  currentRoomId = currentTopic = playerRole = opponentId = null;
+  opponentPresent = false; round = 0;
+  onlineActive.classList.add('hidden');
+  onlineActive.classList.remove('flex');
+  onlineInitial.classList.remove('hidden');
+  labelX.innerText = 'Player X';
+  labelO.innerText = 'Player O';
+  if (!quiet) { initGame(); showToast('Left online room'); }
+}
+window.addEventListener('pagehide', () => { if (currentRoomId) send({ type: 'BYE' }); });
+
+/* ---------- Mode, UI, storage ---------- */
+function setMode(m) {
+  sound.init();
+  if (gameMode === 'online' && m !== 'online') leaveOnlineRoom(true);
+  gameMode = m;
+  Object.entries(modeBtns).forEach(([k, b]) => b.className = TAB + (k === m ? TAB_ON : TAB_OFF));
+  $('difficulty-wrapper').classList.toggle('hidden', m !== 'ai');
+  const ow = $('online-wrapper');
+  ow.classList.toggle('hidden', m !== 'online');
+  ow.classList.toggle('flex', m === 'online');
+  labelX.innerText = 'Player X';
+  labelO.innerText = m === 'ai' ? 'AI (O)' : 'Player O';
+  if (m === 'online') { if (!currentRoomId) setNetStatus(mqttReady ? 'Online' : 'Connecting...', mqttReady); connectMQTT(); }
+  else { $('network-status').className = 'text-[11px] font-bold text-slate-400 flex items-center gap-1'; $('network-status').innerHTML = '<span class="w-2 h-2 rounded-full bg-slate-400"></span> Offline'; }
+  initGame();
+}
+
+function loadSavedState() {
+  try {
+    const s = localStorage.getItem('ttt_pro_stats'); if (s) stats = JSON.parse(s);
+    document.documentElement.classList.toggle('dark', localStorage.getItem('ttt_pro_theme') !== 'light');
+    if (localStorage.getItem('ttt_pro_sound') === 'false') sound.enabled = false;
+  } catch (e) {}
+  updateThemeIcon(); updateSoundIcon(); updateScoreboardUI();
+}
+function saveStats() { try { localStorage.setItem('ttt_pro_stats', JSON.stringify(stats)); } catch (e) {} }
+function updateScoreboardUI() { $('score-x').innerText = stats.x; $('score-o').innerText = stats.o; $('score-ties').innerText = stats.ties; }
+function updateThemeIcon() {
+  const dark = document.documentElement.classList.contains('dark');
+  $('theme-btn').innerHTML = `<i data-lucide="${dark ? 'sun' : 'moon'}" class="w-4 h-4 sm:w-5 sm:h-5"></i>`;
+  if (window.lucide) lucide.createIcons();
+}
+function updateSoundIcon() {
+  $('sound-btn').innerHTML = sound.enabled
+    ? `<i data-lucide="volume-2" class="w-4 h-4 sm:w-5 sm:h-5"></i>`
+    : `<i data-lucide="volume-x" class="w-4 h-4 sm:w-5 sm:h-5 text-red-400"></i>`;
+  if (window.lucide) lucide.createIcons();
+}
+
+$('restart-btn').addEventListener('click', () => {
+  sound.init();
+  if (gameMode === 'online') {
+    if (currentRoomId) resetOnlineGame(); else initGame();
+  } else initGame();
+});
+undoBtn.addEventListener('click', handleUndo);
+modeBtns.ai.addEventListener('click', () => setMode('ai'));
+modeBtns.pvp.addEventListener('click', () => setMode('pvp'));
+modeBtns.online.addEventListener('click', () => setMode('online'));
+$('difficulty-select').addEventListener('change', e => { difficulty = e.target.value; initGame(); });
+$('create-room-btn').addEventListener('click', createOnlineRoom);
+$('join-room-btn').addEventListener('click', () => joinOnlineRoom());
+$('room-code-input').addEventListener('keydown', e => { if (e.key === 'Enter') joinOnlineRoom(); });
+$('leave-room-btn').addEventListener('click', () => leaveOnlineRoom());
+
+$('copy-room-btn').addEventListener('click', () => {
+  if (!currentRoomId) return;
+  const url = location.origin + location.pathname + '?room=' + currentRoomId;
+  const fallback = () => {
+    try {
+      const t = document.createElement('input'); t.value = url; document.body.appendChild(t);
+      t.select(); document.execCommand('copy'); document.body.removeChild(t);
+      showToast('Invite link copied!');
+    } catch (e) { showToast('Room code: ' + currentRoomId); }
+  };
+  if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => showToast('Invite link copied!'), fallback);
+  else fallback();
+});
+
+$('theme-btn').addEventListener('click', () => {
+  document.documentElement.classList.toggle('dark');
+  try { localStorage.setItem('ttt_pro_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light'); } catch (e) {}
+  updateThemeIcon();
+});
+$('sound-btn').addEventListener('click', () => {
+  sound.enabled = !sound.enabled;
+  if (sound.enabled) sound.init();
+  try { localStorage.setItem('ttt_pro_sound', sound.enabled); } catch (e) {}
+  updateSoundIcon();
+});
+$('reset-stats-btn').addEventListener('click', () => { stats = { x: 0, o: 0, ties: 0 }; saveStats(); updateScoreboardUI(); });
+
+window.addEventListener('load', () => {
+  if (window.lucide) lucide.createIcons();
+  loadSavedState();
+  setMode('ai');
+  const room = new URLSearchParams(location.search).get('room');
+  if (room && room.length === 6) { setMode('online'); joinOnlineRoom(room); }
+});
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http') && false) navigator.serviceWorker.register('./sw.js');
+</script>
 </body>
 </html>
