@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>Tic-Tac-Toe Pro</title>
+<title>Arcade Pro: Tic-Tac-Toe &amp; Ludo</title>
 <meta name="description" content="Tic-Tac-Toe with online multiplayer, Minimax AI, sound, stats and offline support." />
 <meta name="theme-color" content="#0f172a" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -37,6 +37,14 @@ tailwind.config = {
 @keyframes strokeDash{to{stroke-dashoffset:0}}
 *{-webkit-tap-highlight-color:transparent;user-select:none}
 input{user-select:text}
+#dice-wrap{width:64px;height:64px;perspective:420px;cursor:pointer;flex:none;filter:drop-shadow(0 10px 8px rgba(0,0,0,.35))}
+#dice{width:64px;height:64px;position:relative;transform-style:preserve-3d}
+.die-face{position:absolute;inset:0;border-radius:13px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:10px;background:linear-gradient(145deg,#fff,#cbd5e1);box-shadow:inset 0 0 10px rgba(0,0,0,.22),inset 0 0 0 2px var(--dc,#3b82f6)}
+.die-face i{width:12px;height:12px;border-radius:50%;margin:auto}
+.die-face i.p{background:radial-gradient(circle at 35% 30%,#fff -40%,var(--dc,#3b82f6) 45%,#0f172a 160%);box-shadow:0 1px 2px rgba(0,0,0,.4)}
+#dice-wrap.hop{animation:hop .85s ease-out}
+@keyframes hop{0%{transform:translateY(0)}30%{transform:translateY(-22px) scale(1.12)}60%{transform:translateY(0)}78%{transform:translateY(-6px)}100%{transform:translateY(0)}}
+#ludo-canvas{border:3px solid rgba(71,85,105,.6)}
 </style>
 </head>
 <body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-300 font-sans antialiased overflow-x-hidden">
@@ -60,9 +68,9 @@ input{user-select:text}
       </div>
       <div>
         <h1 class="text-lg sm:text-xl font-black tracking-tight bg-gradient-to-r from-blue-500 via-indigo-500 to-pink-500 bg-clip-text text-transparent">
-          TIC-TAC-TOE <span class="text-xs px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-500 font-semibold border border-blue-500/20">PRO</span>
+          ARCADE <span class="text-xs px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-500 font-semibold border border-blue-500/20">PRO</span>
         </h1>
-        <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Online &middot; AI &middot; Offline PWA</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Tic-Tac-Toe &middot; Ludo</p>
       </div>
     </div>
     <div class="flex items-center gap-1.5 sm:gap-2">
@@ -74,6 +82,8 @@ input{user-select:text}
     </div>
   </header>
 
+  <div id="game-tabs" class="grid grid-cols-2 bg-slate-200/70 dark:bg-slate-900/60 p-1 rounded-xl mb-4 text-sm"><button id="tab-ttt">Tic-Tac-Toe</button><button id="tab-ludo">Ludo</button></div>
+  <div id="ttt-root">
   <div class="glass-card rounded-2xl p-3 mb-4 shadow-md flex flex-col gap-2 text-xs font-semibold">
     <div class="flex items-center justify-between">
       <span class="text-slate-500 dark:text-slate-400 font-medium px-1">Select Game Mode</span>
@@ -164,6 +174,24 @@ input{user-select:text}
     </button>
   </div>
 
+</div>
+  <div id="ludo-root" class="hidden flex-col gap-3 mb-2">
+    <div class="glass-card rounded-2xl p-3 shadow-md flex flex-col gap-2 text-xs font-semibold">
+      <div class="grid grid-cols-2 bg-slate-200/70 dark:bg-slate-900/60 p-1 rounded-xl"><button id="ludo-mode-ai">vs Computer</button><button id="ludo-mode-pvp">Pass &amp; Play</button></div>
+      <div class="flex items-center gap-2"><label class="text-slate-500 dark:text-slate-400 font-medium px-1 whitespace-nowrap">Players</label>
+        <select id="ludo-players" class="w-full bg-slate-200/70 dark:bg-slate-900/60 rounded-xl px-2.5 py-1.5 font-bold text-slate-800 dark:text-slate-200 outline-none cursor-pointer"><option value="2">2 Players</option><option value="3">3 Players</option><option value="4" selected>4 Players</option></select></div>
+      <div class="flex items-center gap-2"><label class="text-slate-500 dark:text-slate-400 font-medium px-1 whitespace-nowrap">Theme</label>
+        <select id="ludo-theme" class="w-full bg-slate-200/70 dark:bg-slate-900/60 rounded-xl px-2.5 py-1.5 font-bold text-slate-800 dark:text-slate-200 outline-none cursor-pointer"><option value="classic">Classic</option><option value="wood">Wooden</option><option value="neon">Neon</option><option value="custom">Image board</option></select>
+        <button id="ludo-music" class="hidden px-3 py-1.5 rounded-xl bg-slate-200/70 dark:bg-slate-900/60 font-bold">🎵</button></div>
+    </div>
+    <div class="text-center min-h-[32px] flex items-center justify-center"><div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-sm bg-slate-200/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300"><span id="ludo-dot" class="w-2.5 h-2.5 rounded-full bg-red-500"></span><span id="ludo-status"></span></div></div>
+    <canvas id="ludo-canvas" width="600" height="600" class="w-full max-w-[420px] mx-auto rounded-2xl shadow-2xl bg-white" style="touch-action:manipulation"></canvas>
+    <div class="flex items-center gap-3 justify-center">
+      <div id="dice-wrap" title="Tap to roll"><div id="dice"></div></div>
+      <button id="ludo-roll" class="flex-1 max-w-[200px] py-2.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-lg transition active:scale-95"><span>Roll Dice</span></button>
+      <button id="ludo-new" class="flex-1 max-w-[140px] py-3 px-4 rounded-xl glass-card text-sm font-bold transition active:scale-95">New Game</button>
+    </div>
+  </div>
   <div id="toast-message" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs px-4 py-2 rounded-xl shadow-xl transition-all duration-300 opacity-0 pointer-events-none z-50 flex items-center gap-2 border border-slate-700">
     <i data-lucide="info" class="w-4 h-4 text-blue-400"></i><span id="toast-text"></span>
   </div>
@@ -733,6 +761,414 @@ window.addEventListener('load', () => {
 });
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && false) navigator.serviceWorker.register('./sw.js');
+</script>
+<script>
+/* ================= LUDO ================= */
+(() => {
+const U = 40;
+const COLORS = ['#ef4444', '#22c55e', '#eab308', '#3b82f6'];
+const DARK = ['#991b1b', '#166534', '#a16207', '#1e3a8a'];
+const NAMES = ['Red', 'Green', 'Yellow', 'Blue'];
+const PATH = [[1,6],[2,6],[3,6],[4,6],[5,6],[6,5],[6,4],[6,3],[6,2],[6,1],[6,0],[7,0],[8,0],
+  [8,1],[8,2],[8,3],[8,4],[8,5],[9,6],[10,6],[11,6],[12,6],[13,6],[14,6],[14,7],[14,8],
+  [13,8],[12,8],[11,8],[10,8],[9,8],[8,9],[8,10],[8,11],[8,12],[8,13],[8,14],[7,14],[6,14],
+  [6,13],[6,12],[6,11],[6,10],[6,9],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8],[0,7],[0,6]];
+const HOME = [[[1,7],[2,7],[3,7],[4,7],[5,7]], [[7,1],[7,2],[7,3],[7,4],[7,5]],
+  [[13,7],[12,7],[11,7],[10,7],[9,7]], [[7,13],[7,12],[7,11],[7,10],[7,9]]];
+const YARD = [[0,0],[9,0],[9,9],[0,9]];
+const SPOT = [[2,2],[4,2],[2,4],[4,4]];
+const FIN = [[6.9,7.5],[7.5,6.9],[8.1,7.5],[7.5,8.1]];
+const TRI = [[[6,6],[6,9]], [[6,6],[9,6]], [[9,6],[9,9]], [[6,9],[9,9]]];
+const SAFE = new Set([0,8,13,21,26,34,39,47]);
+const cv = $('ludo-canvas'), ctx = cv.getContext('2d');
+let G = null, lmode = 'ai', raf = 0;
+
+/* ---------- themes, optional assets, sound ---------- */
+const THEMES = {
+  classic: { bg: ['#ffffff', '#e2e8f0'], cell: '#f8fafc', card: '#fff', line: 'rgba(100,116,139,.35)', frame: '#475569', star: '#94a3b8' },
+  wood:    { bg: ['#c58a4d', '#7a4a22'], cell: '#f3e2c3', card: '#f3e2c3', line: 'rgba(92,52,20,.55)', frame: '#3b2209', star: '#a16207' },
+  neon:    { bg: ['#0b1020', '#1a1040'], cell: '#111827', card: '#0f172a', line: 'rgba(94,234,212,.4)', frame: '#22d3ee', star: '#22d3ee' },
+  custom:  { bg: ['#fff', '#e2e8f0'], cell: 'rgba(255,255,255,.78)', card: 'rgba(255,255,255,.85)', line: 'rgba(15,23,42,.35)', frame: '#334155', star: '#64748b' }
+};
+let theme = THEMES.classic, themeName = 'classic';
+const bgImg = new Image();
+bgImg.onload = () => { bgImg.ok = true; };
+bgImg.src = 'assets/board.png';
+const PAWN = ['red', 'green', 'yellow', 'blue'].map(n => {
+  const i = new Image(); i.onload = () => { i.ok = true; if (G) draw(); }; i.src = 'assets/pawn_' + n + '.png'; return i;
+});
+const glowImg = new Image(); glowImg.onload = () => { glowImg.ok = true; }; glowImg.src = 'assets/glow_tile.png';
+
+function setTheme(k, quiet) {
+  if (k === 'custom' && !bgImg.ok) { if (!quiet) showToast('Add assets/board.png to use the image board'); k = 'classic'; }
+  themeName = k; theme = THEMES[k];
+  $('ludo-theme').value = k;
+  try { localStorage.setItem('ttt_pro_theme_ludo', k); } catch (e) {}
+  if (G) draw();
+}
+
+const SND = {};
+['dice', 'move', 'capture', 'win'].forEach(n => {
+  const a = new Audio('assets/sounds/' + n + '.mp3');
+  a.preload = 'auto';
+  a.addEventListener('canplaythrough', () => { a.ok = true; });
+  SND[n] = a;
+});
+function synth(n) {
+  if (n === 'dice') for (let i = 0; i < 8; i++) setTimeout(() => sound.tone(140 + Math.random() * 260, 'triangle', .05, .09), i * 70);
+  else if (n === 'move') sound.tone(520, 'sine', .07, .09);
+  else if (n === 'capture') [620, 470, 330, 200].forEach((f, i) => setTimeout(() => sound.tone(f, 'sawtooth', .12, .1), i * 70));
+  else sound.playWin();
+}
+function fx(n) {
+  if (!sound.enabled) return;
+  const a = SND[n];
+  if (a && a.ok) { try { a.currentTime = 0; a.play().catch(() => synth(n)); return; } catch (e) {} }
+  synth(n);
+}
+const mus = new Audio('assets/music.mp3');
+mus.loop = true; mus.volume = .3;
+mus.addEventListener('canplaythrough', () => $('ludo-music').classList.remove('hidden'), { once: true });
+
+
+/* ---------- 3D dice ---------- */
+const PIPS = { 1:[4], 2:[2,6], 3:[2,4,6], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,2,3,5,6,8] };
+const FACE_AT = { 1:'', 6:'rotateY(180deg)', 2:'rotateY(90deg)', 5:'rotateY(-90deg)', 3:'rotateX(90deg)', 4:'rotateX(-90deg)' };
+const SHOW = { 1:[0,0], 6:[0,180], 2:[0,-90], 5:[0,90], 3:[-90,0], 4:[90,0] };
+const dice = $('dice'), wrap = $('dice-wrap');
+for (let v = 1; v <= 6; v++) {
+  const f = document.createElement('div');
+  f.className = 'die-face';
+  f.style.transform = FACE_AT[v] + ' translateZ(32px)';
+  f.innerHTML = Array.from({ length: 9 }, (_, i) => `<i class="${PIPS[v].includes(i) ? 'p' : ''}"></i>`).join('');
+  dice.appendChild(f);
+}
+let spin = 0;
+function showDie(v, animate) {
+  if (animate) spin++;
+  const [rx, ry] = SHOW[v];
+  dice.style.transition = animate ? 'transform .85s cubic-bezier(.15,.8,.2,1)' : 'none';
+  dice.style.transform = `rotateX(${rx + spin * 720}deg) rotateY(${ry + spin * 720}deg)`;
+  if (animate) { wrap.classList.remove('hop'); void wrap.offsetWidth; wrap.classList.add('hop'); }
+}
+
+/* ---------- helpers ---------- */
+const tc = () => G.seats[G.turn];
+const human = () => lmode === 'pvp' || G.turn === 0;
+const absOf = (c, p) => (c * 13 + p) % 52;
+
+function pos(c, p, k) {
+  if (p < 0) return [YARD[c][0] + SPOT[k][0], YARD[c][1] + SPOT[k][1]];
+  if (p <= 50) { const [x, y] = PATH[absOf(c, p)]; return [x + .5, y + .5]; }
+  if (p < 56) { const [x, y] = HOME[c][p - 51]; return [x + .5, y + .5]; }
+  return [FIN[c][0] + (k - 1.5) * .08, FIN[c][1] + (k - 1.5) * .08];
+}
+
+function startLudo() {
+  clearTimeout(0);
+  const n = +$('ludo-players').value;
+  const seats = n === 2 ? [0, 2] : n === 3 ? [0, 1, 2] : [0, 1, 2, 3];
+  G = { seats, turn: 0, dice: 0, sixes: 0, phase: 'roll', moves: [], over: false, gid: Math.random(),
+        tok: [0, 1, 2, 3].map(() => [-1, -1, -1, -1]) };
+  showDie(1, false);
+  begin();
+}
+
+function who() {
+  return NAMES[tc()] + (lmode === 'ai' ? (G.turn === 0 ? ' (You)' : ' (Computer)') : '');
+}
+
+function status(text) {
+  $('ludo-status').innerText = text;
+  $('ludo-dot').style.background = COLORS[tc()];
+  dice.style.setProperty('--dc', COLORS[tc()]);
+  const b = $('ludo-roll');
+  b.disabled = G.over || G.phase !== 'roll' || !human();
+  b.classList.toggle('opacity-40', b.disabled);
+  wrap.style.opacity = b.disabled && G.phase === 'roll' ? .7 : 1;
+}
+
+// guard so stale timers from an abandoned game do nothing
+const later = (fn, ms) => { const id = G.gid; setTimeout(() => { if (G && G.gid === id) fn(); }, ms); };
+
+function begin() {
+  G.phase = 'roll'; G.moves = [];
+  draw();
+  status(`${who()}: roll the dice`);
+  if (!human()) later(roll, 700);
+}
+
+function legal(c, d) {
+  const r = [];
+  G.tok[c].forEach((p, k) => { if (p < 0 ? d === 6 : p + d <= 56) r.push(k); });
+  return r;
+}
+
+function roll() {
+  if (G.over || G.phase !== 'roll') return;
+  G.phase = 'rolling';
+  status(`${who()} is rolling...`);
+  const d = 1 + Math.floor(Math.random() * 6);
+  G.dice = d;
+  showDie(d, true);
+  fx('dice');
+  later(() => afterRoll(d), 950);
+}
+
+function afterRoll(d) {
+  G.sixes = d === 6 ? G.sixes + 1 : 0;
+  const c = tc(), mv = legal(c, d);
+  if (G.sixes === 3 || !mv.length) {
+    G.phase = 'wait'; draw();
+    status(G.sixes === 3 ? `${who()} rolled ${d}: three 6s, turn lost` : `${who()} rolled ${d}: no moves`);
+    later(() => next(false), 1100);
+    return;
+  }
+  G.phase = 'move'; G.moves = mv;
+  status(`${who()} rolled ${d}: ${human() ? 'tap a glowing token' : 'thinking...'}`);
+  tick();
+  if (!human()) later(() => move(aiPick(c, d, mv)), 800);
+  else if (mv.length === 1) later(() => move(mv[0]), 600);
+}
+
+function victims(c, np) {
+  const out = [];
+  if (np > 50 || SAFE.has(absOf(c, np))) return out;
+  G.seats.forEach(o => { if (o !== c) G.tok[o].forEach((q, j) => {
+    if (q >= 0 && q <= 50 && absOf(o, q) === absOf(c, np)) out.push([o, j]);
+  }); });
+  return out;
+}
+
+function aiPick(c, d, mv) {
+  let best = mv[0], bs = -1e9;
+  for (const k of mv) {
+    const p = G.tok[c][k], np = p < 0 ? 0 : p + d;
+    let s = np + Math.random();
+    if (np === 56) s += 1000;
+    if (victims(c, np).length) s += 500;
+    if (p < 0) s += 300;
+    if (np <= 50 && SAFE.has(absOf(c, np))) s += 60;
+    if (s > bs) { bs = s; best = k; }
+  }
+  return best;
+}
+
+function move(k) {
+  if (G.over || G.phase !== 'move' || !G.moves.includes(k)) return;
+  const c = tc(), d = G.dice, p = G.tok[c][k], np = p < 0 ? 0 : p + d;
+  G.phase = 'anim'; G.moves = [];
+  const steps = p < 0 ? [0] : Array.from({ length: d }, (_, i) => p + 1 + i);
+  let i = 0;
+  const id = G.gid;
+  const t = setInterval(() => {
+    if (!G || G.gid !== id) return clearInterval(t);
+    G.tok[c][k] = steps[i++];
+    fx('move');
+    draw();
+    if (i >= steps.length) { clearInterval(t); land(c, np, d); }
+  }, steps.length > 1 ? 150 : 250);
+}
+
+function land(c, np, d) {
+  const v = victims(c, np);
+  v.forEach(([o, j]) => { G.tok[o][j] = -1; });
+  if (v.length) { fx('capture'); status(`${who()} captured a token!`); }
+  draw();
+  if (G.tok[c].every(q => q === 56)) {
+    G.over = true; G.phase = 'done';
+    status(`${who()} wins!`);
+    fx('win');
+    if (typeof confetti === 'function') { try { confetti({ particleCount: 140, spread: 90, origin: { y: 0.6 }, colors: [COLORS[c], '#fff'] }); } catch (e) {} }
+    return;
+  }
+  G.phase = 'wait';
+  later(() => next(d === 6 || v.length > 0 || np === 56), v.length ? 900 : 350);
+}
+
+function next(extra) {
+  if (G.over) return;
+  if (!extra) { G.turn = (G.turn + 1) % G.seats.length; G.sixes = 0; }
+  begin();
+}
+
+/* ---------- drawing ---------- */
+function cell(x, y, fill) {
+  ctx.fillStyle = fill; ctx.fillRect(x * U, y * U, U, U);
+  ctx.strokeStyle = theme.line; ctx.lineWidth = 1; ctx.strokeRect(x * U + .5, y * U + .5, U - 1, U - 1);
+}
+
+function star(x, y, r, fill) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r;
+    ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+}
+
+function draw(now = performance.now()) {
+  ctx.clearRect(0, 0, 600, 600);
+  const bg = ctx.createLinearGradient(0, 0, 600, 600);
+  bg.addColorStop(0, theme.bg[0]); bg.addColorStop(1, theme.bg[1]);
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, 600, 600);
+  const img = themeName === 'custom' && bgImg.ok;
+  if (img) ctx.drawImage(bgImg, 0, 0, 600, 600);
+
+  if (!img) {
+  for (let c = 0; c < 4; c++) {
+    const [yx, yy] = YARD[c], on = !G || G.seats.includes(c), turn = G && !G.over && tc() === c;
+    ctx.save();
+    ctx.globalAlpha = on ? 1 : .28;
+    const g = ctx.createLinearGradient(yx * U, yy * U, (yx + 6) * U, (yy + 6) * U);
+    g.addColorStop(0, COLORS[c]); g.addColorStop(1, DARK[c]);
+    ctx.fillStyle = g; ctx.fillRect(yx * U, yy * U, 6 * U, 6 * U);
+    if (turn) {
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.shadowColor = '#fff';
+      ctx.shadowBlur = 14 + 8 * Math.sin(now / 250);
+      ctx.strokeRect(yx * U + 3, yy * U + 3, 6 * U - 6, 6 * U - 6);
+      ctx.shadowBlur = 0;
+    }
+    ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+    ctx.fillStyle = theme.card; ctx.beginPath(); ctx.roundRect((yx + 1) * U, (yy + 1) * U, 4 * U, 4 * U, 22); ctx.fill();
+    ctx.restore();
+    SPOT.forEach(([sx, sy]) => {
+      ctx.beginPath(); ctx.arc((yx + sx) * U, (yy + sy) * U, U * .5, 0, 7);
+      ctx.fillStyle = COLORS[c] + '30'; ctx.fill();
+      ctx.strokeStyle = COLORS[c] + '80'; ctx.lineWidth = 2; ctx.stroke();
+    });
+  }
+
+  PATH.forEach(([x, y], i) => {
+    cell(x, y, i % 13 === 0 ? COLORS[i / 13] : theme.cell);
+    if (SAFE.has(i)) star((x + .5) * U, (y + .5) * U, U * .3, i % 13 ? theme.star : '#fff');
+  });
+  HOME.forEach((h, c) => h.forEach(([x, y]) => cell(x, y, COLORS[c])));
+  TRI.forEach(([a, b], c) => {
+    ctx.beginPath(); ctx.moveTo(a[0] * U, a[1] * U); ctx.lineTo(b[0] * U, b[1] * U); ctx.lineTo(7.5 * U, 7.5 * U);
+    ctx.closePath(); ctx.fillStyle = COLORS[c]; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2; ctx.stroke();
+  });
+  star(7.5 * U, 7.5 * U, U * .42, '#fff');
+  ctx.strokeStyle = theme.frame; ctx.lineWidth = 3; ctx.strokeRect(1.5, 1.5, 597, 597);
+  } else if (G) {
+    for (let c = 0; c < 4; c++) {
+      const [yx, yy] = YARD[c];
+      if (!G.seats.includes(c)) { ctx.fillStyle = 'rgba(255,255,255,.72)'; ctx.fillRect(yx * U, yy * U, 6 * U, 6 * U); }
+      else if (!G.over && tc() === c) {
+        ctx.save(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.shadowColor = '#111';
+        ctx.shadowBlur = 12 + 8 * Math.sin(now / 250); ctx.strokeRect(yx * U + 3, yy * U + 3, 6 * U - 6, 6 * U - 6); ctx.restore();
+      }
+    }
+  }
+  if (!G) return;
+
+  if (glowImg.ok && G.phase === 'move' && human()) {
+    const c = tc(), d = G.dice;
+    G.moves.forEach(k => {
+      const p = G.tok[c][k], [gx, gy] = pos(c, p < 0 ? 0 : p + d, k);
+      ctx.globalAlpha = .5 + .25 * Math.sin(now / 200);
+      ctx.drawImage(glowImg, (gx - .48) * U, (gy - .48) * U, .96 * U, .96 * U);
+      ctx.globalAlpha = 1;
+    });
+  }
+  const seen = {}, rank = [];
+  G.seats.forEach(c => G.tok[c].forEach((p, k) => rank.push({ c, k, p })));
+  rank.sort((a, b) => a.p - b.p);
+  rank.forEach(({ c, k, p }) => {
+    let [x, y] = pos(c, p, k);
+    const key = x.toFixed(2) + ',' + y.toFixed(2);
+    const n = seen[key] = (seen[key] || 0) + 1;
+    if (n > 1) { x += (n - 1) * .16; y -= (n - 1) * .16; }
+    const px = x * U, py = y * U;
+    const mv = G.phase === 'move' && human() && c === tc() && G.moves.includes(k);
+    const lift = mv ? Math.abs(Math.sin(now / 220)) * 4 : 0;
+    ctx.beginPath(); ctx.ellipse(px, py + U * .3, U * .3, U * .1, 0, 0, 7);
+    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fill();
+    if (mv && !PAWN[c].ok) {
+      ctx.beginPath(); ctx.arc(px, py - lift, U * .5 + Math.sin(now / 200) * 2, 0, 7);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.shadowColor = COLORS[c]; ctx.shadowBlur = 16; ctx.stroke(); ctx.shadowBlur = 0;
+    }
+    const sp = PAWN[c];
+    if (sp.ok) {
+      if (mv) {
+        ctx.beginPath(); ctx.ellipse(px, py + U * .3, U * .44, U * .17, 0, 0, 7);
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.shadowColor = COLORS[c]; ctx.shadowBlur = 14; ctx.stroke(); ctx.shadowBlur = 0;
+      }
+      const w = U * .8, h = w * sp.height / sp.width;
+      ctx.drawImage(sp, px - w / 2, py - lift - h + U * .32, w, h);
+    } else {
+    const gr = ctx.createRadialGradient(px - 5, py - lift - 6, 2, px, py - lift, U * .42);
+    gr.addColorStop(0, '#fff'); gr.addColorStop(.3, COLORS[c]); gr.addColorStop(1, DARK[c]);
+    ctx.beginPath(); ctx.arc(px, py - lift, U * .36, 0, 7);
+    ctx.fillStyle = gr; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(px, py - lift, U * .14, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fill();
+    }
+  });
+}
+
+function tick() {
+  cancelAnimationFrame(raf);
+  draw();
+  const vis = !$('ludo-root').classList.contains('hidden');
+  raf = vis && G && (G.phase === 'move' || (!G.over && G.phase !== 'done')) ? requestAnimationFrame(tick) : 0;
+}
+
+cv.addEventListener('click', e => {
+  if (!G || G.phase !== 'move' || !human()) return;
+  const r = cv.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width * 15, y = (e.clientY - r.top) / r.height * 15;
+  const c = tc();
+  let best = -1, bd = .7;
+  G.moves.forEach(k => {
+    const [tx, ty] = pos(c, G.tok[c][k], k);
+    const d = Math.hypot(tx - x, ty - y);
+    if (d < bd) { bd = d; best = k; }
+  });
+  if (best >= 0) move(best);
+});
+
+/* ---------- UI wiring ---------- */
+function setLudoMode(m) {
+  lmode = m;
+  $('ludo-mode-ai').className = TAB + (m === 'ai' ? TAB_ON : TAB_OFF);
+  $('ludo-mode-pvp').className = TAB + (m === 'pvp' ? TAB_ON : TAB_OFF);
+  startLudo();
+}
+const userRoll = () => { sound.init(); if (G && human() && G.phase === 'roll') roll(); };
+$('ludo-mode-ai').addEventListener('click', () => setLudoMode('ai'));
+$('ludo-mode-pvp').addEventListener('click', () => setLudoMode('pvp'));
+$('ludo-players').addEventListener('change', startLudo);
+$('ludo-new').addEventListener('click', startLudo);
+$('ludo-roll').addEventListener('click', userRoll);
+wrap.addEventListener('click', userRoll);
+$('ludo-theme').addEventListener('change', e => setTheme(e.target.value));
+$('ludo-music').addEventListener('click', () => {
+  if (mus.paused) { mus.play().catch(() => {}); $('ludo-music').innerText = '🔊'; }
+  else { mus.pause(); $('ludo-music').innerText = '🎵'; }
+});
+bgImg.addEventListener('load', () => { try { const t = localStorage.getItem('ttt_pro_theme_ludo'); if (!t || t === 'custom') setTheme('custom', true); } catch (e) { setTheme('custom', true); } });
+try { const t = localStorage.getItem('ttt_pro_theme_ludo'); if (t && t !== 'custom' && THEMES[t]) setTheme(t, true); } catch (e) {}
+
+function showGame(g) {
+  if (g === 'ludo' && gameMode === 'online') setMode('ai');
+  $('ttt-root').classList.toggle('hidden', g !== 'ttt');
+  const lr = $('ludo-root');
+  lr.classList.toggle('hidden', g !== 'ludo');
+  lr.classList.toggle('flex', g === 'ludo');
+  $('tab-ttt').className = TAB + (g === 'ttt' ? TAB_ON : TAB_OFF);
+  $('tab-ludo').className = TAB + (g === 'ludo' ? TAB_ON : TAB_OFF);
+  if (g === 'ludo') { if (!G) setLudoMode('ai'); else tick(); }
+  if (g !== 'ludo') mus.pause();
+  try { localStorage.setItem('ttt_pro_game', g); } catch (e) {}
+}
+$('tab-ttt').addEventListener('click', () => showGame('ttt'));
+$('tab-ludo').addEventListener('click', () => showGame('ludo'));
+let saved = 'ttt';
+try { saved = localStorage.getItem('ttt_pro_game') || 'ttt'; } catch (e) {}
+showGame(new URLSearchParams(location.search).get('room') ? 'ttt' : saved);
+})();
 </script>
 </body>
 </html>
