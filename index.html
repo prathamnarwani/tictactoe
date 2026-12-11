@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>Arcade Tic-Tac-Toe &amp; Ludo</title>
+<title>Arcade Pro: Tic-Tac-Toe &amp; Ludo</title>
 <meta name="description" content="Tic-Tac-Toe with online multiplayer, Minimax AI, sound, stats and offline support." />
 <meta name="theme-color" content="#0f172a" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -68,7 +68,7 @@ input{user-select:text}
       </div>
       <div>
         <h1 class="text-lg sm:text-xl font-black tracking-tight bg-gradient-to-r from-blue-500 via-indigo-500 to-pink-500 bg-clip-text text-transparent">
-          ARCADE <span class="text-xs px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-500 font-semibold border border-blue-500/20"></span>
+          ARCADE <span class="text-xs px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-500 font-semibold border border-blue-500/20">PRO</span>
         </h1>
         <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Tic-Tac-Toe &middot; Ludo</p>
       </div>
@@ -177,12 +177,28 @@ input{user-select:text}
 </div>
   <div id="ludo-root" class="hidden flex-col gap-3 mb-2">
     <div class="glass-card rounded-2xl p-3 shadow-md flex flex-col gap-2 text-xs font-semibold">
-      <div class="grid grid-cols-2 bg-slate-200/70 dark:bg-slate-900/60 p-1 rounded-xl"><button id="ludo-mode-ai">vs Computer</button><button id="ludo-mode-pvp">Pass &amp; Play</button></div>
+      <div class="grid grid-cols-3 bg-slate-200/70 dark:bg-slate-900/60 p-1 rounded-xl"><button id="ludo-mode-ai">vs Computer</button><button id="ludo-mode-pvp">Pass &amp; Play</button><button id="ludo-mode-on">Online</button></div>
+      <div id="ludo-online" class="hidden flex-col gap-2">
+        <div id="ludo-on-initial" class="grid grid-cols-2 gap-2">
+          <button id="ludo-create" class="py-2 px-3 rounded-xl bg-blue-600 text-white font-bold hover:bg-blue-700 transition">Create Room</button>
+          <div class="flex gap-1"><input id="ludo-code-input" maxlength="6" placeholder="Room Code" class="w-full min-w-0 bg-slate-200/70 dark:bg-slate-900/60 rounded-xl px-2.5 py-2 uppercase font-mono font-bold text-center border-0 text-slate-800 dark:text-slate-200 outline-none focus:ring-2 focus:ring-pink-500" /><button id="ludo-join" class="py-2 px-3 rounded-xl bg-pink-600 text-white font-bold hover:bg-pink-700 transition">Join</button></div>
+        </div>
+        <div id="ludo-on-active" class="hidden flex-col gap-2 bg-slate-200/70 dark:bg-slate-900/60 p-2.5 rounded-xl">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2"><span class="text-slate-400">Room:</span><span id="ludo-code" class="font-mono font-black text-sm tracking-widest text-blue-500">------</span>
+              <button id="ludo-copy" class="rounded bg-slate-300 dark:bg-slate-800 hover:bg-slate-400 text-slate-700 dark:text-slate-300 transition text-[11px] px-2 py-1 font-bold">Copy Link</button></div>
+            <button id="ludo-leave" class="px-2.5 py-1 rounded-lg bg-red-500/10 text-red-500 hover:bg-red-500/20 font-bold text-xs transition">Leave</button>
+          </div>
+          <div id="ludo-lobby" class="flex flex-wrap gap-1.5"></div>
+          <button id="ludo-start" class="hidden py-2 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700 transition">Start Game</button>
+        </div>
+      </div>
       <div class="flex items-center gap-2"><label class="text-slate-500 dark:text-slate-400 font-medium px-1 whitespace-nowrap">Players</label>
         <select id="ludo-players" class="w-full bg-slate-200/70 dark:bg-slate-900/60 rounded-xl px-2.5 py-1.5 font-bold text-slate-800 dark:text-slate-200 outline-none cursor-pointer"><option value="2">2 Players</option><option value="3">3 Players</option><option value="4" selected>4 Players</option></select></div>
       <div class="flex items-center gap-2"><label class="text-slate-500 dark:text-slate-400 font-medium px-1 whitespace-nowrap">Theme</label>
         <select id="ludo-theme" class="w-full bg-slate-200/70 dark:bg-slate-900/60 rounded-xl px-2.5 py-1.5 font-bold text-slate-800 dark:text-slate-200 outline-none cursor-pointer"><option value="classic">Classic</option><option value="wood">Wooden</option><option value="neon">Neon</option><option value="custom">Image board</option></select>
         <button id="ludo-music" class="hidden px-3 py-1.5 rounded-xl bg-slate-200/70 dark:bg-slate-900/60 font-bold">🎵</button></div>
+      <div class="flex items-center gap-2"><label class="text-slate-500 dark:text-slate-400 font-medium px-1 whitespace-nowrap">Your Color</label><div id="ludo-colors" class="flex gap-3 px-1 py-1"></div></div>
     </div>
     <div class="text-center min-h-[32px] flex items-center justify-center"><div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-sm bg-slate-200/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300"><span id="ludo-dot" class="w-2.5 h-2.5 rounded-full bg-red-500"></span><span id="ludo-status"></span></div></div>
     <canvas id="ludo-canvas" width="600" height="600" class="w-full max-w-[420px] mx-auto rounded-2xl shadow-2xl bg-white" style="touch-action:manipulation"></canvas>
@@ -500,6 +516,7 @@ function connectMQTT() {
     mqttReady = true;
     setNetStatus('Online', true);
     if (currentTopic) c.subscribe(currentTopic);
+    if (window.ludoTopic) c.subscribe(window.ludoTopic);
   });
   c.on('message', (t, m) => { try { receive(JSON.parse(m.toString())); } catch (e) {} });
   const fail = () => {
@@ -508,7 +525,7 @@ function connectMQTT() {
     try { c.end(true); } catch (e) {}
     brokerIdx = (brokerIdx + 1) % BROKERS.length;
     setNetStatus('Reconnecting...', false);
-    setTimeout(() => { if (gameMode === 'online') connectMQTT(); }, 1500);
+    setTimeout(() => { if (gameMode === 'online' || window.ludoTopic) connectMQTT(); }, 1500);
   };
   c.on('error', fail);
   c.on('close', fail);
@@ -522,6 +539,7 @@ function send(msg) {
 }
 
 function receive(d) {
+  if (d && d.game === 'ludo') return window.ludoReceive && window.ludoReceive(d);
   if (!d || !currentRoomId || d.room !== currentRoomId || d.from === myClientId) return;
   if (seenIds.has(d.id)) return;
   seenIds.add(d.id);
@@ -781,7 +799,8 @@ const FIN = [[6.9,7.5],[7.5,6.9],[8.1,7.5],[7.5,8.1]];
 const TRI = [[[6,6],[6,9]], [[6,6],[9,6]], [[9,6],[9,9]], [[6,9],[9,9]]];
 const SAFE = new Set([0,8,13,21,26,34,39,47]);
 const cv = $('ludo-canvas'), ctx = cv.getContext('2d');
-let G = null, lmode = 'ai', raf = 0;
+let G = null, lmode = 'ai', raf = 0, myColor = 0, lastRid = 0, on = null, lhb = null, joinT = null;
+const lseen = new Set();
 
 /* ---------- themes, optional assets, sound ---------- */
 const THEMES = {
@@ -854,7 +873,11 @@ function showDie(v, animate) {
 
 /* ---------- helpers ---------- */
 const tc = () => G.seats[G.turn];
-const human = () => lmode === 'pvp' || G.turn === 0;
+const human = () => lmode === 'pvp' || tc() === myColor;                 // may the local user act now?
+const auto = () => lmode === 'ai' ? tc() !== myColor : lmode === 'on' ? G.bots.includes(tc()) : false;  // engine plays for bots
+const seatsFor = (n, mc) => [mc, (mc + 2) % 4, (mc + 1) % 4, (mc + 3) % 4].slice(0, n).sort((a, b) => a - b);
+const newG = seats => ({ seats, turn: 0, dice: 0, sixes: 0, phase: 'roll', moves: [], over: false, gid: Math.random(), rid: 0, bots: [],
+  tok: [0, 1, 2, 3].map(() => [-1, -1, -1, -1]) });
 const absOf = (c, p) => (c * 13 + p) % 52;
 
 function pos(c, p, k) {
@@ -865,17 +888,18 @@ function pos(c, p, k) {
 }
 
 function startLudo() {
-  clearTimeout(0);
-  const n = +$('ludo-players').value;
-  const seats = n === 2 ? [0, 2] : n === 3 ? [0, 1, 2] : [0, 1, 2, 3];
-  G = { seats, turn: 0, dice: 0, sixes: 0, phase: 'roll', moves: [], over: false, gid: Math.random(),
-        tok: [0, 1, 2, 3].map(() => [-1, -1, -1, -1]) };
+  if (lmode === 'on') return;
+  const seats = seatsFor(+$('ludo-players').value, myColor);
+  G = newG(seats);
+  G.turn = seats.indexOf(myColor);
   showDie(1, false);
   begin();
 }
 
 function who() {
-  return NAMES[tc()] + (lmode === 'ai' ? (G.turn === 0 ? ' (You)' : ' (Computer)') : '');
+  const c = tc();
+  return NAMES[c] + (lmode === 'ai' ? (c === myColor ? ' (You)' : ' (Computer)')
+    : lmode === 'on' ? (c === myColor ? ' (You)' : G.bots.includes(c) ? ' (Bot)' : '') : '');
 }
 
 function status(text) {
@@ -895,7 +919,7 @@ function begin() {
   G.phase = 'roll'; G.moves = [];
   draw();
   status(`${who()}: roll the dice`);
-  if (!human()) later(roll, 700);
+  if (auto()) later(roll, 700);
 }
 
 function legal(c, d) {
@@ -909,7 +933,7 @@ function roll() {
   G.phase = 'rolling';
   status(`${who()} is rolling...`);
   const d = 1 + Math.floor(Math.random() * 6);
-  G.dice = d;
+  G.dice = d; G.rid = (G.rid || 0) + 1;
   showDie(d, true);
   fx('dice');
   later(() => afterRoll(d), 950);
@@ -927,7 +951,7 @@ function afterRoll(d) {
   G.phase = 'move'; G.moves = mv;
   status(`${who()} rolled ${d}: ${human() ? 'tap a glowing token' : 'thinking...'}`);
   tick();
-  if (!human()) later(() => move(aiPick(c, d, mv)), 800);
+  if (auto()) later(() => move(aiPick(c, d, mv)), 800);
   else if (mv.length === 1) later(() => move(mv[0]), 600);
 }
 
@@ -1008,6 +1032,7 @@ function star(x, y, r, fill) {
 }
 
 function draw(now = performance.now()) {
+  if (lmode === 'on' && on && on.host && on.started && G) pushState();
   ctx.clearRect(0, 0, 600, 600);
   const bg = ctx.createLinearGradient(0, 0, 600, 600);
   bg.addColorStop(0, theme.bg[0]); bg.addColorStop(1, theme.bg[1]);
@@ -1126,21 +1151,245 @@ cv.addEventListener('click', e => {
     const d = Math.hypot(tx - x, ty - y);
     if (d < bd) { bd = d; best = k; }
   });
-  if (best >= 0) move(best);
+  if (best >= 0) act(best);
 });
+
+/* ---------- colour choice + online play ---------- */
+const lbl = $('ludo-colors');
+COLORS.forEach((col, c) => {
+  const b = document.createElement('button');
+  b.className = 'w-7 h-7 rounded-full border-2 border-white shadow transition';
+  b.style.background = col; b.title = NAMES[c];
+  b.addEventListener('click', () => setMyColor(c));
+  lbl.appendChild(b);
+});
+function paintColors() {
+  [...lbl.children].forEach((b, c) => {
+    const taken = on && on.players.some(p => p.c === c && p.id !== myClientId);
+    b.style.outline = c === myColor ? '3px solid #0ea5e9' : 'none';
+    b.style.outlineOffset = '2px';
+    b.style.opacity = taken ? .25 : 1;
+    b.disabled = !!taken;
+  });
+}
+function setMyColor(c) {
+  if (on && on.started) return showToast("Can't change colour during a game");
+  if (on) {
+    if (on.host) {
+      if (on.players.some(p => p.c === c && p.id !== myClientId)) return;
+      on.players.find(p => p.id === myClientId).c = c; myColor = c; lbroadcast();
+    } else lsend({ type: 'L_JOIN', c });
+  } else {
+    myColor = c;
+    try { localStorage.setItem('ttt_pro_ludo_color', c); } catch (e) {}
+    if (lmode !== 'on') startLudo();
+  }
+  paintColors();
+}
+
+function lsend(msg) {
+  if (!on) return;
+  msg.game = 'ludo'; msg.from = myClientId; msg.room = on.room; msg.id = Math.random().toString(36).slice(2);
+  try { if (localChannel) localChannel.postMessage(msg); } catch (e) {}
+  if (mqttReady && on.topic) { try { mqttClient.publish(on.topic, JSON.stringify(msg)); } catch (e) {} }
+}
+const lobbyMsg = () => ({ type: 'L_LOBBY', players: on.players, n: on.n, started: on.started });
+const lbroadcast = () => { lsend(lobbyMsg()); renderLobby(); };
+const snap = () => ({ seats: G.seats, tok: G.tok, turn: G.turn, dice: G.dice, sixes: G.sixes, phase: G.phase,
+  moves: G.moves, over: G.over, rid: G.rid || 0, bots: G.bots });
+function pushState() {
+  const str = JSON.stringify(snap());
+  if (str !== on.last) { on.last = str; lsend({ type: 'L_STATE', s: snap() }); }
+}
+function stText() {
+  const w = who();
+  if (G.over) return `${w} wins!`;
+  if (G.phase === 'roll') return `${w}: roll the dice`;
+  if (G.phase === 'rolling') return `${w} is rolling...`;
+  if (G.phase === 'move') return `${w} rolled ${G.dice}: ${human() ? 'tap a glowing token' : 'choosing...'}`;
+  return `${w} rolled ${G.dice}`;
+}
+function act(k) { if (lmode === 'on' && on && !on.host) lsend({ type: 'L_MOVE', k }); else move(k); }
+
+function renderLobby() {
+  paintColors();
+  const box = $('ludo-lobby');
+  if (!on) { box.innerHTML = ''; return; }
+  box.innerHTML = on.players.map((p, i) => `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/60 dark:bg-slate-800/70"><span class="w-3 h-3 rounded-full" style="background:${COLORS[p.c]}"></span>${p.id === myClientId ? 'You' : i === 0 ? 'Host' : 'Player'}</span>`).join('');
+  const st = $('ludo-start');
+  st.classList.toggle('hidden', !(on.host && !on.started));
+  st.disabled = on.players.length < 2; st.classList.toggle('opacity-40', st.disabled);
+  if (!on.started) $('ludo-status').innerText = `Lobby: ${on.players.length}/${on.n} players` +
+    (on.host ? (on.players.length < 2 ? ' (share the code)' : ' (start when ready)') : ' (waiting for host)');
+}
+
+function hostStart() {
+  if (!on || !on.host || on.players.length < 2) return;
+  on.started = true;
+  G = newG(on.players.map(p => p.c).sort((a, b) => a - b));
+  on.last = null;
+  showDie(1, false);
+  lsend(lobbyMsg());
+  begin();
+  renderLobby();
+}
+
+function enterLudoRoom(code, host) {
+  on = { room: code, topic: 'ludo_pro_game_v1/' + code, host, started: false, last: null, seen: {}, hostSeen: Date.now(),
+         n: +$('ludo-players').value, players: host ? [{ id: myClientId, c: myColor }] : [] };
+  window.ludoTopic = on.topic; lseen.clear(); G = null; lastRid = 0;
+  connectMQTT();
+  if (mqttReady) { try { mqttClient.subscribe(on.topic); } catch (e) {} }
+  $('ludo-on-initial').classList.add('hidden');
+  $('ludo-on-active').classList.remove('hidden'); $('ludo-on-active').classList.add('flex');
+  $('ludo-code').innerText = code;
+  renderLobby(); draw();
+  clearInterval(lhb); lhb = setInterval(lbeat, 3000);
+  clearInterval(joinT);
+  if (!host) {
+    let tries = 0;
+    const tryJoin = () => lsend({ type: 'L_JOIN', c: myColor });
+    tryJoin();
+    joinT = setInterval(() => {
+      if (!on || on.players.some(p => p.id === myClientId)) return clearInterval(joinT);
+      if (++tries > 20) { clearInterval(joinT); showToast("Couldn't reach the host. Check the code."); return; }
+      tryJoin();
+    }, 1200);
+  }
+}
+
+function lbeat() {
+  if (!on) return;
+  const now = Date.now();
+  if (on.host) {
+    if (on.started) {
+      lsend({ type: 'L_STATE', s: snap() });
+      on.players.forEach(p => {
+        if (p.id === myClientId || G.bots.includes(p.c) || now - (on.seen[p.id] || now) < 12000) return;
+        takeOver(p.c);
+      });
+    } else lsend(lobbyMsg());
+  } else {
+    lsend({ type: 'L_PING' });
+    if (now - on.hostSeen > 12000) { showToast('Host disconnected'); leaveLudoRoom(); }
+  }
+}
+function takeOver(c) {
+  G.bots.push(c);
+  showToast(NAMES[c] + ' left: a bot takes over');
+  if (G.over || tc() !== c) return;
+  if (G.phase === 'roll') later(roll, 500);
+  else if (G.phase === 'move') later(() => move(aiPick(c, G.dice, G.moves)), 500);
+}
+
+function applyRemote(s) {
+  const wasOver = G && G.over;
+  if (!G) G = { gid: Math.random(), moves: [], bots: [] };
+  Object.assign(G, s);
+  if (on && !on.started) { on.started = true; renderLobby(); }
+  if (s.rid !== lastRid) { lastRid = s.rid; if (s.dice) { showDie(s.dice, true); fx('dice'); } }
+  if (s.over && !wasOver) {
+    fx('win');
+    if (typeof confetti === 'function') { try { confetti({ particleCount: 140, spread: 90, origin: { y: .6 }, colors: [COLORS[tc()], '#fff'] }); } catch (e) {} }
+  }
+  status(stText()); tick();
+}
+
+window.ludoReceive = d => {
+  if (!on || d.room !== on.room || d.from === myClientId || lseen.has(d.id)) return;
+  lseen.add(d.id); if (lseen.size > 300) lseen.delete(lseen.values().next().value);
+  if (on.host) {
+    on.seen[d.from] = Date.now();
+    const pl = on.players.find(p => p.id === d.from);
+    if (d.type === 'L_JOIN') {
+      if (!pl) {
+        if (on.started || on.players.length >= on.n) return lsend({ type: 'L_FULL', to: d.from });
+        const free = [0, 1, 2, 3].filter(c => !on.players.some(p => p.c === c));
+        on.players.push({ id: d.from, c: free.includes(d.c) ? d.c : free[0] });
+        lbroadcast();
+        if (on.players.length === on.n) hostStart();
+      } else if (!on.started && d.c !== pl.c && !on.players.some(p => p.c === d.c)) { pl.c = d.c; lbroadcast(); }
+      else lsend(on.started ? { type: 'L_STATE', s: snap() } : lobbyMsg());
+    } else if (!pl) return;
+    else if (d.type === 'L_ROLL' && on.started && G.phase === 'roll' && tc() === pl.c) roll();
+    else if (d.type === 'L_MOVE' && on.started && tc() === pl.c) move(d.k);
+    else if (d.type === 'L_BYE') {
+      if (on.started) takeOver(pl.c); else { on.players = on.players.filter(p => p !== pl); lbroadcast(); }
+    }
+    return;
+  }
+  if (d.type === 'L_FULL') { if (d.to === myClientId) { showToast('Room is full or already started'); leaveLudoRoom(); } return; }
+  if (d.type === 'L_BYE') {
+    if (on.players[0] && d.from === on.players[0].id) { showToast('Host left the room'); leaveLudoRoom(); }
+    return;
+  }
+  on.hostSeen = Date.now();
+  if (d.type === 'L_LOBBY') {
+    on.players = d.players; on.n = d.n; on.started = d.started;
+    const me = d.players.find(p => p.id === myClientId);
+    if (me) myColor = me.c;
+    renderLobby();
+  } else if (d.type === 'L_STATE') applyRemote(d.s);
+};
+
+function leaveLudoRoom(quiet) {
+  if (on) lsend({ type: 'L_BYE' });
+  if (on && mqttReady) { try { mqttClient.unsubscribe(on.topic); } catch (e) {} }
+  clearInterval(lhb); clearInterval(joinT);
+  window.ludoTopic = null; on = null; G = null;
+  $('ludo-on-active').classList.add('hidden'); $('ludo-on-active').classList.remove('flex');
+  $('ludo-on-initial').classList.remove('hidden');
+  paintColors();
+  if (!quiet) { $('ludo-status').innerText = 'Create or join a room'; draw(); showToast('Left the room'); }
+}
 
 /* ---------- UI wiring ---------- */
 function setLudoMode(m) {
+  if (on) leaveLudoRoom(true);
   lmode = m;
-  $('ludo-mode-ai').className = TAB + (m === 'ai' ? TAB_ON : TAB_OFF);
-  $('ludo-mode-pvp').className = TAB + (m === 'pvp' ? TAB_ON : TAB_OFF);
-  startLudo();
+  [['ai', 'ludo-mode-ai'], ['pvp', 'ludo-mode-pvp'], ['on', 'ludo-mode-on']].forEach(([k, id]) => $(id).className = TAB + (k === m ? TAB_ON : TAB_OFF));
+  const o = $('ludo-online');
+  o.classList.toggle('hidden', m !== 'on'); o.classList.toggle('flex', m === 'on');
+  paintColors();
+  if (m === 'on') {
+    G = null;
+    $('ludo-status').innerText = 'Create or join a room';
+    $('ludo-roll').disabled = true; $('ludo-roll').classList.add('opacity-40');
+    connectMQTT(); draw();
+  } else startLudo();
 }
-const userRoll = () => { sound.init(); if (G && human() && G.phase === 'roll') roll(); };
+const userRoll = () => {
+  sound.init();
+  if (!G || !human() || G.phase !== 'roll') return;
+  if (lmode === 'on' && on && !on.host) lsend({ type: 'L_ROLL' }); else roll();
+};
 $('ludo-mode-ai').addEventListener('click', () => setLudoMode('ai'));
 $('ludo-mode-pvp').addEventListener('click', () => setLudoMode('pvp'));
-$('ludo-players').addEventListener('change', startLudo);
-$('ludo-new').addEventListener('click', startLudo);
+$('ludo-mode-on').addEventListener('click', () => setLudoMode('on'));
+$('ludo-players').addEventListener('change', () => {
+  if (lmode !== 'on') return startLudo();
+  if (on && on.host && !on.started) { on.n = Math.max(+$('ludo-players').value, on.players.length); lbroadcast(); }
+});
+$('ludo-new').addEventListener('click', () => {
+  if (lmode !== 'on') return startLudo();
+  if (on && on.host && on.started) hostStart(); else if (on && on.started) showToast('Only the host can restart');
+});
+$('ludo-create').addEventListener('click', () => { const c = generateRoomCode(); enterLudoRoom(c, true); showToast('Room created! Code: ' + c); });
+$('ludo-join').addEventListener('click', () => {
+  const c = $('ludo-code-input').value.trim().toUpperCase();
+  if (c.length !== 6) return showToast('Enter a 6-character room code');
+  enterLudoRoom(c, false); showToast('Joining room ' + c + '...');
+});
+$('ludo-start').addEventListener('click', hostStart);
+$('ludo-leave').addEventListener('click', () => leaveLudoRoom());
+$('ludo-copy').addEventListener('click', () => {
+  if (!on) return;
+  const url = location.origin + location.pathname + '?ludo=' + on.room;
+  const fb = () => { try { const t = document.createElement('input'); t.value = url; document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t); showToast('Invite link copied!'); } catch (e) { showToast('Room code: ' + on.room); } };
+  if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => showToast('Invite link copied!'), fb); else fb();
+});
+window.addEventListener('pagehide', () => { if (on) lsend({ type: 'L_BYE' }); });
+try { const sc = +localStorage.getItem('ttt_pro_ludo_color'); if (sc >= 0 && sc < 4) myColor = sc; } catch (e) {}
 $('ludo-roll').addEventListener('click', userRoll);
 wrap.addEventListener('click', userRoll);
 $('ludo-theme').addEventListener('change', e => setTheme(e.target.value));
@@ -1167,7 +1416,9 @@ $('tab-ttt').addEventListener('click', () => showGame('ttt'));
 $('tab-ludo').addEventListener('click', () => showGame('ludo'));
 let saved = 'ttt';
 try { saved = localStorage.getItem('ttt_pro_game') || 'ttt'; } catch (e) {}
-showGame(new URLSearchParams(location.search).get('room') ? 'ttt' : saved);
+const qp = new URLSearchParams(location.search), lp = qp.get('ludo');
+showGame(lp ? 'ludo' : qp.get('room') ? 'ttt' : saved);
+if (lp && lp.length === 6) { setLudoMode('on'); enterLudoRoom(lp.toUpperCase(), false); }
 })();
 </script>
 </body>
