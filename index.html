@@ -37,14 +37,37 @@ tailwind.config = {
 @keyframes strokeDash{to{stroke-dashoffset:0}}
 *{-webkit-tap-highlight-color:transparent;user-select:none}
 input{user-select:text}
-#dice-wrap{width:64px;height:64px;perspective:420px;cursor:pointer;flex:none;filter:drop-shadow(0 10px 8px rgba(0,0,0,.35))}
+#dice-wrap{width:64px;height:64px;perspective:420px;cursor:pointer;flex:none;position:relative;margin-bottom:8px;transition:opacity .3s}
+#dice-wrap::after{content:'';position:absolute;left:12%;right:12%;bottom:-10px;height:9px;border-radius:50%;background:rgba(0,0,0,.35);filter:blur(4px)}
 #dice{width:64px;height:64px;position:relative;transform-style:preserve-3d}
 .die-face{position:absolute;inset:0;border-radius:13px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:10px;background:linear-gradient(145deg,#fff,#cbd5e1);box-shadow:inset 0 0 10px rgba(0,0,0,.22),inset 0 0 0 2px var(--dc,#3b82f6)}
 .die-face i{width:12px;height:12px;border-radius:50%;margin:auto}
 .die-face i.p{background:radial-gradient(circle at 35% 30%,#fff -40%,var(--dc,#3b82f6) 45%,#0f172a 160%);box-shadow:0 1px 2px rgba(0,0,0,.4)}
 #dice-wrap.hop{animation:hop .85s ease-out}
 @keyframes hop{0%{transform:translateY(0)}30%{transform:translateY(-22px) scale(1.12)}60%{transform:translateY(0)}78%{transform:translateY(-6px)}100%{transform:translateY(0)}}
-#ludo-canvas{border:3px solid rgba(71,85,105,.6)}
+#ludo-root{--turn:#3b82f6;--turn-a:#3b82f688}
+#ludo-board{padding:8px;border-radius:28px;background:linear-gradient(145deg,var(--turn),#0f172a 150%);box-shadow:0 0 34px var(--turn-a),0 18px 40px rgba(0,0,0,.4),inset 0 0 0 2px rgba(255,255,255,.25);transition:background .5s,box-shadow .5s}
+#ludo-canvas{display:block;width:100%;height:auto;border-radius:20px;background:#fff}
+#ludo-board.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translate(-5px,2px) rotate(-.6deg)}40%{transform:translate(5px,-2px) rotate(.6deg)}60%{transform:translate(-3px,1px)}80%{transform:translate(3px,-1px)}}
+#ludo-badge{border:2px solid var(--turn);box-shadow:0 0 14px var(--turn-a);transition:border-color .4s,box-shadow .4s}
+#ludo-status{display:inline-block}
+#ludo-status.pop{animation:pop .35s ease-out}
+@keyframes pop{0%{transform:translateY(7px) scale(.96);opacity:0}100%{transform:none;opacity:1}}
+.pchip{display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 8px;border-radius:14px;font-size:11px;font-weight:800;background:rgba(148,163,184,.18);border:2px solid transparent;transition:all .3s;opacity:.7}
+.pchip .pdot{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #fff;flex:none}
+.pchip .ph{opacity:.7}
+.pchip.on{opacity:1;border-color:var(--c);background:color-mix(in srgb,var(--c) 20%,transparent);transform:translateY(-2px) scale(1.05);animation:chipPulse 1.4s ease-in-out infinite}
+@keyframes chipPulse{50%{box-shadow:0 0 16px var(--c)}}
+#ludo-roll{background-image:linear-gradient(135deg,var(--turn),color-mix(in srgb,var(--turn) 50%,#0f172a));transition:transform .2s,box-shadow .2s,opacity .2s}
+#ludo-roll:not(:disabled):hover{transform:translateY(-2px)}
+#ludo-roll.ready{animation:readyPulse 1.3s ease-in-out infinite}
+@keyframes readyPulse{0%,100%{box-shadow:0 0 0 0 var(--turn-a)}50%{box-shadow:0 0 0 11px transparent}}
+#dice-wrap.ready:not(.hop){animation:diceReady 1.3s ease-in-out infinite}
+@keyframes diceReady{50%{transform:translateY(-6px)}}
+#ludo-win.flex{animation:winIn .45s cubic-bezier(.2,1.2,.3,1)}
+@keyframes winIn{0%{opacity:0;transform:scale(.8)}100%{opacity:1;transform:none}}
+
 </style>
 </head>
 <body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-300 font-sans antialiased overflow-x-hidden">
@@ -200,8 +223,11 @@ input{user-select:text}
         <button id="ludo-music" class="hidden px-3 py-1.5 rounded-xl bg-slate-200/70 dark:bg-slate-900/60 font-bold">🎵</button></div>
       <div class="flex items-center gap-2"><label class="text-slate-500 dark:text-slate-400 font-medium px-1 whitespace-nowrap">Your Color</label><div id="ludo-colors" class="flex gap-3 px-1 py-1"></div></div>
     </div>
-    <div class="text-center min-h-[32px] flex items-center justify-center"><div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-sm bg-slate-200/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300"><span id="ludo-dot" class="w-2.5 h-2.5 rounded-full bg-red-500"></span><span id="ludo-status"></span></div></div>
-    <canvas id="ludo-canvas" width="600" height="600" class="w-full max-w-[420px] mx-auto rounded-2xl shadow-2xl bg-white" style="touch-action:manipulation"></canvas>
+    <div class="text-center min-h-[32px] flex items-center justify-center"><div id="ludo-badge" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-slate-200/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300"><span id="ludo-dot" class="w-2.5 h-2.5 rounded-full bg-red-500"></span><span id="ludo-status"></span></div></div>
+    <div id="ludo-bar" class="grid gap-2 w-full max-w-[440px] mx-auto"></div>
+    <div id="ludo-board" class="relative w-full max-w-[440px] mx-auto"><canvas id="ludo-canvas" width="600" height="600" style="touch-action:manipulation"></canvas>
+      <div id="ludo-win" class="hidden absolute inset-2 rounded-2xl flex-col items-center justify-center gap-3 text-center" style="background:rgba(15,23,42,.74);backdrop-filter:blur(3px)"><div class="text-6xl">🏆</div><div id="ludo-win-text" class="text-2xl font-black text-white px-4"></div><button id="ludo-win-btn" class="px-5 py-2 rounded-xl bg-white text-slate-900 font-bold shadow-lg active:scale-95 transition">Play Again</button></div>
+    </div>
     <div class="flex items-center gap-3 justify-center">
       <div id="dice-wrap" title="Tap to roll"><div id="dice"></div></div>
       <button id="ludo-roll" class="flex-1 max-w-[200px] py-2.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-lg transition active:scale-95"><span>Roll Dice</span></button>
@@ -801,6 +827,36 @@ const SAFE = new Set([0,8,13,21,26,34,39,47]);
 const cv = $('ludo-canvas'), ctx = cv.getContext('2d');
 let G = null, lmode = 'ai', raf = 0, myColor = 0, lastRid = 0, on = null, lhb = null, joinT = null;
 const lseen = new Set();
+let HOP = null, lastT = 0, lastDraw = 0;
+const FXS = [];
+function burst(x, y, col, n = 16) {
+  for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 50 + Math.random() * 100;
+    FXS.push({ t: 'p', x: x * U, y: y * U, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, life: 1, col, r: 2 + Math.random() * 3 }); }
+}
+const ring = (x, y, col) => FXS.push({ t: 'r', x: x * U, y: y * U, life: 1, col });
+function drawFX(dt) {
+  for (let i = FXS.length - 1; i >= 0; i--) {
+    const f = FXS[i];
+    f.life -= dt * (f.t === 'r' ? 2.2 : 1.4);
+    if (f.life <= 0) { FXS.splice(i, 1); continue; }
+    if (f.t === 'p') {
+      f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 180 * dt;
+      ctx.globalAlpha = f.life; ctx.fillStyle = f.col; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill();
+    } else {
+      ctx.globalAlpha = f.life * .8; ctx.strokeStyle = f.col; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(f.x, f.y, (1 - f.life) * U * 1.1 + 4, 0, 7); ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+const shake = () => { const b = $('ludo-board'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); };
+function showWin(c) {
+  const w = $('ludo-win');
+  $('ludo-win-text').innerText = NAMES[c] + (lmode === 'ai' ? (c === myColor ? ' (You)' : ' (Computer)') : '') + ' wins!';
+  $('ludo-win-btn').style.display = (lmode !== 'on' || (on && on.host)) ? '' : 'none';
+  w.classList.remove('hidden'); w.classList.add('flex');
+}
+function hideWin() { const w = $('ludo-win'); w.classList.add('hidden'); w.classList.remove('flex'); }
 
 /* ---------- themes, optional assets, sound ---------- */
 const THEMES = {
@@ -870,6 +926,7 @@ function showDie(v, animate) {
   dice.style.transform = `rotateX(${rx + spin * 720}deg) rotateY(${ry + spin * 720}deg)`;
   if (animate) { wrap.classList.remove('hop'); void wrap.offsetWidth; wrap.classList.add('hop'); }
 }
+wrap.addEventListener('animationend', e => { if (e.animationName === 'hop') wrap.classList.remove('hop'); });
 
 /* ---------- helpers ---------- */
 const tc = () => G.seats[G.turn];
@@ -902,14 +959,30 @@ function who() {
     : lmode === 'on' ? (c === myColor ? ' (You)' : G.bots.includes(c) ? ' (Bot)' : '') : '');
 }
 
+function renderBar() {
+  const bar = $('ludo-bar');
+  if (!G || !G.seats) { bar.innerHTML = ''; return; }
+  bar.style.gridTemplateColumns = `repeat(${G.seats.length}, 1fr)`;
+  bar.innerHTML = G.seats.map(c => {
+    const home = G.tok[c].filter(p => p === 56).length;
+    const tag = lmode === 'ai' ? (c === myColor ? 'You' : NAMES[c]) : lmode === 'on' ? (c === myColor ? 'You' : G.bots.includes(c) ? 'Bot' : NAMES[c]) : NAMES[c];
+    return `<div class="pchip ${!G.over && tc() === c ? 'on' : ''}" style="--c:${COLORS[c]}"><span class="pdot"></span><span>${tag}</span><span class="ph">🏁${home}/4</span></div>`;
+  }).join('');
+}
+
 function status(text) {
-  $('ludo-status').innerText = text;
-  $('ludo-dot').style.background = COLORS[tc()];
-  dice.style.setProperty('--dc', COLORS[tc()]);
+  const c = tc(), el = $('ludo-status');
+  if (el.innerText !== text) { el.innerText = text; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+  $('ludo-dot').style.background = COLORS[c];
+  const root = $('ludo-root');
+  root.style.setProperty('--turn', COLORS[c]); root.style.setProperty('--turn-a', COLORS[c] + '88');
+  dice.style.setProperty('--dc', COLORS[c]);
   const b = $('ludo-roll');
   b.disabled = G.over || G.phase !== 'roll' || !human();
   b.classList.toggle('opacity-40', b.disabled);
+  b.classList.toggle('ready', !b.disabled); wrap.classList.toggle('ready', !b.disabled);
   wrap.style.opacity = b.disabled && G.phase === 'roll' ? .7 : 1;
+  renderBar();
 }
 
 // guard so stale timers from an abandoned game do nothing
@@ -917,7 +990,7 @@ const later = (fn, ms) => { const id = G.gid; setTimeout(() => { if (G && G.gid 
 
 function begin() {
   G.phase = 'roll'; G.moves = [];
-  draw();
+  hideWin(); tick();
   status(`${who()}: roll the dice`);
   if (auto()) later(roll, 700);
 }
@@ -987,21 +1060,31 @@ function move(k) {
   const id = G.gid;
   const t = setInterval(() => {
     if (!G || G.gid !== id) return clearInterval(t);
+    const [hx, hy] = pos(c, G.tok[c][k], k);
+    HOP = { c, k, fx: hx, fy: hy, t0: performance.now(), dur: 130 };
     G.tok[c][k] = steps[i++];
     fx('move');
     draw();
-    if (i >= steps.length) { clearInterval(t); land(c, np, d); }
+    if (i >= steps.length) {
+      clearInterval(t);
+      const [rx, ry] = pos(c, np, k);
+      ring(rx, ry, COLORS[c]);
+      if (np === 56) burst(7.5, 7.5, COLORS[c], 30);
+      land(c, np, d);
+    }
   }, steps.length > 1 ? 150 : 250);
 }
 
 function land(c, np, d) {
   const v = victims(c, np);
-  v.forEach(([o, j]) => { G.tok[o][j] = -1; });
+  v.forEach(([o, j]) => { const [bx, by] = pos(o, G.tok[o][j], j); burst(bx, by, COLORS[o], 22); G.tok[o][j] = -1; });
+  if (v.length) shake();
   if (v.length) { fx('capture'); status(`${who()} captured a token!`); }
   draw();
   if (G.tok[c].every(q => q === 56)) {
     G.over = true; G.phase = 'done';
     status(`${who()} wins!`);
+    showWin(c);
     fx('win');
     if (typeof confetti === 'function') { try { confetti({ particleCount: 140, spread: 90, origin: { y: 0.6 }, colors: [COLORS[c], '#fff'] }); } catch (e) {} }
     return;
@@ -1033,6 +1116,7 @@ function star(x, y, r, fill) {
 
 function draw(now = performance.now()) {
   if (lmode === 'on' && on && on.host && on.started && G) pushState();
+  const dt = Math.min(.05, (now - lastT) / 1000 || 0); lastT = now;
   ctx.clearRect(0, 0, 600, 600);
   const bg = ctx.createLinearGradient(0, 0, 600, 600);
   bg.addColorStop(0, theme.bg[0]); bg.addColorStop(1, theme.bg[1]);
@@ -1105,9 +1189,16 @@ function draw(now = performance.now()) {
     const key = x.toFixed(2) + ',' + y.toFixed(2);
     const n = seen[key] = (seen[key] || 0) + 1;
     if (n > 1) { x += (n - 1) * .16; y -= (n - 1) * .16; }
+    let hopLift = 0;
+    if (HOP && HOP.c === c && HOP.k === k) {
+      const tt = Math.min(1, (now - HOP.t0) / HOP.dur), e = tt * (2 - tt);
+      x = HOP.fx + (x - HOP.fx) * e; y = HOP.fy + (y - HOP.fy) * e;
+      hopLift = Math.sin(Math.PI * tt) * U * .35;
+      if (tt >= 1) HOP = null;
+    }
     const px = x * U, py = y * U;
     const mv = G.phase === 'move' && human() && c === tc() && G.moves.includes(k);
-    const lift = mv ? Math.abs(Math.sin(now / 220)) * 4 : 0;
+    const lift = hopLift + (mv ? Math.abs(Math.sin(now / 220)) * 4 : 0);
     ctx.beginPath(); ctx.ellipse(px, py + U * .3, U * .3, U * .1, 0, 0, 7);
     ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fill();
     if (mv && !PAWN[c].ok) {
@@ -1131,13 +1222,15 @@ function draw(now = performance.now()) {
     ctx.beginPath(); ctx.arc(px, py - lift, U * .14, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fill();
     }
   });
+  drawFX(dt);
 }
 
-function tick() {
+function tick(ts) {
   cancelAnimationFrame(raf);
-  draw();
+  const now = performance.now();
+  if (ts === undefined || now - lastDraw >= 30) { lastDraw = now; draw(now); }
   const vis = !$('ludo-root').classList.contains('hidden');
-  raf = vis && G && (G.phase === 'move' || (!G.over && G.phase !== 'done')) ? requestAnimationFrame(tick) : 0;
+  raf = vis && G && ((!G.over && G.phase !== 'done') || FXS.length || HOP) ? requestAnimationFrame(tick) : 0;
 }
 
 cv.addEventListener('click', e => {
@@ -1220,7 +1313,7 @@ function renderLobby() {
   st.classList.toggle('hidden', !(on.host && !on.started));
   st.disabled = on.players.length < 2; st.classList.toggle('opacity-40', st.disabled);
   if (!on.started) $('ludo-status').innerText = `Lobby: ${on.players.length}/${on.n} players` +
-    (on.host ? (on.players.length < 2 ? ' (share the code)' : ' (start when ready)') : ' (waiting for host)');
+    (on.host ? (on.players.length < 2 ? ' (share the code)' : ' (tap Start Game)') : ' (waiting for the host to start)');
 }
 
 function hostStart() {
@@ -1285,10 +1378,20 @@ function takeOver(c) {
 function applyRemote(s) {
   const wasOver = G && G.over;
   if (!G) G = { gid: Math.random(), moves: [], bots: [] };
+  const old = G.tok ? G.tok.map(a => [...a]) : null;
   Object.assign(G, s);
+  if (old) for (let c = 0; c < 4; c++) for (let k = 0; k < 4; k++) {
+    const a = old[c][k], b = G.tok[c][k];
+    if (a === b) continue;
+    const [hx, hy] = pos(c, a, k);
+    if (b >= 0) HOP = { c, k, fx: hx, fy: hy, t0: performance.now(), dur: 130 };
+    else { burst(hx, hy, COLORS[c], 22); shake(); }
+  }
+  if (!s.over) hideWin();
   if (on && !on.started) { on.started = true; renderLobby(); }
   if (s.rid !== lastRid) { lastRid = s.rid; if (s.dice) { showDie(s.dice, true); fx('dice'); } }
   if (s.over && !wasOver) {
+    showWin(tc());
     fx('win');
     if (typeof confetti === 'function') { try { confetti({ particleCount: 140, spread: 90, origin: { y: .6 }, colors: [COLORS[tc()], '#fff'] }); } catch (e) {} }
   }
@@ -1307,7 +1410,7 @@ window.ludoReceive = d => {
         const free = [0, 1, 2, 3].filter(c => !on.players.some(p => p.c === c));
         on.players.push({ id: d.from, c: free.includes(d.c) ? d.c : free[0] });
         lbroadcast();
-        if (on.players.length === on.n) hostStart();
+        if (on.players.length === on.n) showToast('Room is full. Tap Start Game when ready');
       } else if (!on.started && d.c !== pl.c && !on.players.some(p => p.c === d.c)) { pl.c = d.c; lbroadcast(); }
       else lsend(on.started ? { type: 'L_STATE', s: snap() } : lobbyMsg());
     } else if (!pl) return;
@@ -1336,7 +1439,7 @@ function leaveLudoRoom(quiet) {
   if (on) lsend({ type: 'L_BYE' });
   if (on && mqttReady) { try { mqttClient.unsubscribe(on.topic); } catch (e) {} }
   clearInterval(lhb); clearInterval(joinT);
-  window.ludoTopic = null; on = null; G = null;
+  window.ludoTopic = null; on = null; G = null; hideWin(); renderBar();
   $('ludo-on-active').classList.add('hidden'); $('ludo-on-active').classList.remove('flex');
   $('ludo-on-initial').classList.remove('hidden');
   paintColors();
@@ -1346,6 +1449,7 @@ function leaveLudoRoom(quiet) {
 /* ---------- UI wiring ---------- */
 function setLudoMode(m) {
   if (on) leaveLudoRoom(true);
+  hideWin();
   lmode = m;
   [['ai', 'ludo-mode-ai'], ['pvp', 'ludo-mode-pvp'], ['on', 'ludo-mode-on']].forEach(([k, id]) => $(id).className = TAB + (k === m ? TAB_ON : TAB_OFF));
   const o = $('ludo-online');
@@ -1372,7 +1476,7 @@ $('ludo-players').addEventListener('change', () => {
 });
 $('ludo-new').addEventListener('click', () => {
   if (lmode !== 'on') return startLudo();
-  if (on && on.host && on.started) hostStart(); else if (on && on.started) showToast('Only the host can restart');
+  if (on && on.host && on.started) hostStart(); else if (on && !on.host) showToast('Only the host can start or restart the game');
 });
 $('ludo-create').addEventListener('click', () => { const c = generateRoomCode(); enterLudoRoom(c, true); showToast('Room created! Code: ' + c); });
 $('ludo-join').addEventListener('click', () => {
@@ -1392,6 +1496,7 @@ window.addEventListener('pagehide', () => { if (on) lsend({ type: 'L_BYE' }); })
 try { const sc = +localStorage.getItem('ttt_pro_ludo_color'); if (sc >= 0 && sc < 4) myColor = sc; } catch (e) {}
 $('ludo-roll').addEventListener('click', userRoll);
 wrap.addEventListener('click', userRoll);
+$('ludo-win-btn').addEventListener('click', () => { hideWin(); $('ludo-new').click(); });
 $('ludo-theme').addEventListener('change', e => setTheme(e.target.value));
 $('ludo-music').addEventListener('click', () => {
   if (mus.paused) { mus.play().catch(() => {}); $('ludo-music').innerText = '🔊'; }
